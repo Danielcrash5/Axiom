@@ -41,16 +41,11 @@ namespace axiom {
      * @brief Performs the register asset loader operation.
      * @return The result of the operation.
      */
-    #define REGISTER_ASSET_LOADER(AssetType, LoaderType, TypeId)                           \
-        namespace {                                                                         \
-            LoaderType g_##AssetType##Loader;                                              \
-            /**
-             * @brief Performs the registration operation.
-             * @param Loader The loader used by this operation.
-             * @return The result of the operation.
-             */
-            axiom::detail::StaticLoaderRegistration<AssetType> g_##AssetType##Registration( \
-                TypeId, &g_##AssetType##Loader);                                           \
+    #define REGISTER_ASSET_LOADER(AssetType, LoaderType, TypeId) \
+        namespace {                                             \
+            LoaderType g_##AssetType##Loader;                   \
+            axiom::detail::StaticLoaderRegistration<AssetType>  \
+                g_##AssetType##Registration(TypeId, &g_##AssetType##Loader); \
         }
 
     // === Mod-Override Manifest Format ===

@@ -67,7 +67,6 @@ target_link_libraries(axiom_engine
     PUBLIC
         Vulkan::Vulkan
         shaderc_combined
-        minizip
         SDL3::SDL3
         stb
         imgui
@@ -119,7 +118,6 @@ target_link_libraries(axiom_engine_test
     PUBLIC
         Vulkan::Vulkan
         shaderc_combined
-        minizip
         SDL3::SDL3
         stb
         imgui
