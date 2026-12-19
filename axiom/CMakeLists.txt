@@ -13,35 +13,26 @@ list(FILTER AXIOM_TEST_SOURCES EXCLUDE REGEX "/EntryPoint\\.cpp$")
 # Vulkan
 find_package(Vulkan REQUIRED)
 
-# shaderc_combined: fuer ShaderCompiler (GLSL->SPIR-V zur Laufzeit, ersetzt
-# tools/bake_shaders.py). NICHT die vom Vulkan-SDK mitgelieferte
-# shaderc_combined(d).lib verwenden - die ist MSVC-kompiliert (Name-Mangling
-# + MSVC-STL-ABI), komplett inkompatibel mit unserem MinGW/libstdc++-
-# Toolchain (kein Linker-Konfigurationsfehler, sondern ein fundamentaler
-# ABI-Konflikt - keine Kombination von CMake-Flags behebt das). Deshalb
-# wird shaderc selbst aus dem Quellcode vendort und mit unserem eigenen
-# Compiler gebaut ("Build with MinGW" ist ein offiziell unterstuetzter
-# shaderc-Build-Pfad, kein Hack). SHADERC_SKIP_TESTS/EXAMPLES halten den
-# Build so klein wie moeglich - trotzdem deutlich schwerer als die
-# anderen vendorten Bibliotheken (zieht glslang + SPIRV-Tools +
-# SPIRV-Headers mit), erster Configure/Build-Durchlauf dauert spuerbar
-# laenger.
-set(SHADERC_SKIP_TESTS ON CACHE BOOL "" FORCE)
-set(SHADERC_SKIP_EXAMPLES ON CACHE BOOL "" FORCE)
-set(SHADERC_SKIP_COPYRIGHT_CHECK ON CACHE BOOL "" FORCE)
-set(SPIRV_SKIP_TESTS ON CACHE BOOL "" FORCE)
-set(SPIRV_SKIP_EXECUTABLES ON CACHE BOOL "" FORCE)
-set(SPIRV_WERROR OFF CACHE BOOL "" FORCE)
-set(ENABLE_GLSLANG_BINARIES OFF CACHE BOOL "" FORCE)
-# ACHTUNG: SHADERC_SKIP_INSTALL/ENABLE_SPIRV_TOOLS_INSTALL/
-# SKIP_GLSLANG_INSTALL NICHT setzen - das bricht beim Configure mit einem
-# Export-Set-Fehler (glslangs install(EXPORT) verweist dann auf ein
-# SPIRV-Tools-opt-Target ohne eigenes Export-Set). Erprobt: Configure
-# funktioniert nur OHNE diese drei Flags.
-add_subdirectory(
-    ${CMAKE_SOURCE_DIR}/thirdparty/shaderc
-    ${CMAKE_BINARY_DIR}/thirdparty/shaderc
+# Vendored Slang release. Its C API and COM interfaces are used across the DLL boundary.
+if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "The vendored Slang package currently supports Windows x64.")
+endif()
+set(AXIOM_SLANG_DIR "${CMAKE_SOURCE_DIR}/thirdparty/slang")
+add_library(axiom_slang SHARED IMPORTED GLOBAL)
+set_target_properties(axiom_slang PROPERTIES
+    IMPORTED_LOCATION "${AXIOM_SLANG_DIR}/windows-x64/slang-compiler.dll"
+    IMPORTED_IMPLIB "${AXIOM_SLANG_DIR}/windows-x64/slang-compiler.lib"
+    INTERFACE_INCLUDE_DIRECTORIES "${AXIOM_SLANG_DIR}/include"
 )
+
+function(axiom_copy_slang target)
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${AXIOM_SLANG_DIR}/windows-x64/slang-compiler.dll"
+            "${AXIOM_SLANG_DIR}/windows-x64/slang-glslang.dll"
+            "$<TARGET_FILE_DIR:${target}>"
+        VERBATIM)
+endfunction()
 
 # Include Pfade
 target_include_directories(axiom_engine
@@ -66,7 +57,7 @@ endif()
 target_link_libraries(axiom_engine
     PUBLIC
         Vulkan::Vulkan
-        shaderc_combined
+        axiom_slang
         SDL3::SDL3
         stb
         imgui
@@ -117,7 +108,7 @@ endif()
 target_link_libraries(axiom_engine_test
     PUBLIC
         Vulkan::Vulkan
-        shaderc_combined
+        axiom_slang
         SDL3::SDL3
         stb
         imgui

@@ -12,7 +12,9 @@ target_include_directories(testbed
 
 target_sources(testbed PRIVATE ${TESTBED_SOURCES})
 
-# Link Engine + Slang statisch
+axiom_copy_slang(testbed)
+
+# Link Engine
 target_link_libraries(testbed
     PRIVATE axiom_engine
 )
