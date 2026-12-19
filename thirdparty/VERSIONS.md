@@ -38,7 +38,7 @@ nicht aus `thirdparty/`), `stb_*`, Box2D, Jolt, FiberTaskingLib, Luau. Nur eintr
 Unveraenderte Dateien aus `slang-2026.24.2-windows-x86_64.zip` (v2026.24.2).
 SHA-256 des Archivs:
 `FB138ECE3D9D67ECD34006A19CD08E60E089E3BBE2FAB6949F6AE7F09BADA757`.
-Header und benoetigte Compiler-Bibliotheken sind eingecheckt. Der Release-Build
+Header, benoetigte Compiler-Bibliotheken und Lizenzhinweise sind eingecheckt. Der Release-Build
 wird verwendet, weil Slangs eigener Compiler-Build zusaetzliche Toolchain-
 Abhaengigkeiten benoetigt. Die Einbindung unterstuetzt Windows x64.
 Bei Updates Header, Importbibliothek und DLLs gemeinsam ersetzen und die
