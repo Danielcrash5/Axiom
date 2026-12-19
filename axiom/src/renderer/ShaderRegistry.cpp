@@ -6,6 +6,7 @@
 #include <axiom/renderer/ShaderRegistry.h>
 #include <axiom/assets/VFS.h>
 #include <axiom/core/Logger.h>
+#include <algorithm>
 #include <cstring>
 #include <optional>
 
@@ -68,40 +69,64 @@ namespace {
 } // namespace
 
 rhi::RHIResult<ShaderID> ShaderRegistry::compileFromSource(
-    const std::string &vertexGlslPath, const std::string &pixelGlslPath,
-    rhi::VertexLayout vertexLayout) {
-    auto vertexSource = readTextFile(vertexGlslPath);
-    if (!vertexSource) {
-        AXIOM_ERROR("ShaderRegistry: Vertex-Shader nicht lesbar: {}", vertexGlslPath);
-        return std::unexpected(rhi::RHIError::invalidDescriptor);
-    }
-    auto pixelSource = readTextFile(pixelGlslPath);
-    if (!pixelSource) {
-        AXIOM_ERROR("ShaderRegistry: Pixel-Shader nicht lesbar: {}", pixelGlslPath);
+    const std::string &slangPath, rhi::VertexLayout vertexLayout) {
+    auto source = readTextFile(slangPath);
+    if (!source) {
+        AXIOM_ERROR("ShaderRegistry: Shader nicht lesbar: {}", slangPath);
         return std::unexpected(rhi::RHIError::invalidDescriptor);
     }
 
     ShaderCompiler compiler;
-    auto vertexResult = compiler.compile(*vertexSource, vertexGlslPath,
+    auto vertexResult = compiler.compile(*source, slangPath,
                                          ShaderStageKind::vertex);
     if (!vertexResult.errors.empty()) {
         AXIOM_ERROR("Shader-Kompilierung fehlgeschlagen ({}):\n{}",
-                    vertexGlslPath, vertexResult.errors);
+                    slangPath, vertexResult.errors);
         return std::unexpected(rhi::RHIError::invalidDescriptor);
     }
     if (!vertexResult.warnings.empty()) {
-        AXIOM_WARN("Shader-Warnung ({}):\n{}", vertexGlslPath, vertexResult.warnings);
+        AXIOM_WARN("Shader-Warnung ({}):\n{}", slangPath, vertexResult.warnings);
     }
 
-    auto pixelResult = compiler.compile(*pixelSource, pixelGlslPath,
+    auto pixelResult = compiler.compile(*source, slangPath,
                                         ShaderStageKind::fragment);
     if (!pixelResult.errors.empty()) {
         AXIOM_ERROR("Shader-Kompilierung fehlgeschlagen ({}):\n{}",
-                    pixelGlslPath, pixelResult.errors);
+                    slangPath, pixelResult.errors);
         return std::unexpected(rhi::RHIError::invalidDescriptor);
     }
     if (!pixelResult.warnings.empty()) {
-        AXIOM_WARN("Shader-Warnung ({}):\n{}", pixelGlslPath, pixelResult.warnings);
+        AXIOM_WARN("Shader-Warnung ({}):\n{}", slangPath, pixelResult.warnings);
+    }
+
+    // Vertex buffer offsets and stride come from the CPU-side vertex structure.
+    // Slang supplies the shader locations and types.
+    for (const auto& input : vertexResult.inputs) {
+        auto attribute = std::find_if(vertexLayout.attributes.begin(), vertexLayout.attributes.end(),
+            [&](const auto& item) { return item.location == input.location; });
+        if (attribute == vertexLayout.attributes.end() ||
+            (attribute->format != input.format &&
+             !(attribute->format == rhi::VertexFormat::uint8x4Norm &&
+               input.format == rhi::VertexFormat::float32x4))) {
+            AXIOM_ERROR("ShaderRegistry: Vertex-Layout passt nicht zu Slang an Location {}", input.location);
+            return std::unexpected(rhi::RHIError::invalidDescriptor);
+        }
+    }
+
+    auto bindings = std::move(vertexResult.bindings);
+    for (const auto& binding : pixelResult.bindings) {
+        auto existing = std::find_if(bindings.begin(), bindings.end(), [&](const auto& item) {
+            return item.set == binding.set && item.binding == binding.binding;
+        });
+        if (existing == bindings.end()) {
+            bindings.push_back(binding);
+        } else {
+            if (existing->type != binding.type || existing->count != binding.count) {
+                AXIOM_ERROR("ShaderRegistry: Widerspruechliches Binding {} in Set {}", binding.binding, binding.set);
+                return std::unexpected(rhi::RHIError::invalidDescriptor);
+            }
+            existing->visibility = existing->visibility | binding.visibility;
+        }
     }
 
     uint64_t id = m_nextId++;
@@ -112,6 +137,7 @@ rhi::RHIResult<ShaderID> ShaderRegistry::compileFromSource(
     entry.desc.stages = rhi::ShaderStage::vertex | rhi::ShaderStage::pixel;
     entry.desc.vertexSpirv = entry.vertexCode;
     entry.desc.pixelSpirv = entry.pixelCode;
+    entry.desc.bindings = std::move(bindings);
     entry.desc.vertexLayout = std::move(vertexLayout);
 
     return static_cast<ShaderID>(id);

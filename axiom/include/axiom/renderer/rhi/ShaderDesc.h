@@ -6,6 +6,8 @@
 #pragma once
 #include <cstdint>
 #include <span>
+#include <string>
+#include <vector>
 #include "VertexLayout.h"
 
 namespace axiom::renderer::rhi {
@@ -43,6 +45,18 @@ enum class ShaderStage : uint32_t {
     return (static_cast<uint32_t>(a) & static_cast<uint32_t>(b)) != 0;
 }
 
+enum class BindingType { uniformBuffer, storageBuffer, sampledTexture, sampler };
+
+// Resource locations reported by Slang for the compiled shader.
+struct ReflectedBinding {
+    std::string name;
+    uint32_t set = 0;
+    uint32_t binding = 0;
+    BindingType type = BindingType::uniformBuffer;
+    uint32_t count = 1;
+    ShaderStage visibility = ShaderStage::none;
+};
+
 // SPIR-V ist 32-bit-wortweise aligned, daher span<const uint32_t> statt Bytes.
 /** @brief Stores the data for the shader desc. */
 struct ShaderDesc {
@@ -55,6 +69,7 @@ struct ShaderDesc {
     /** @brief Stores the compute spirv. */
     std::span<const uint32_t> computeSpirv;
     /** @brief Stores the vertex layout. */
+    std::vector<ReflectedBinding> bindings;
     VertexLayout vertexLayout; // nur relevant, wenn Vertex-Stage vorhanden
 };
 

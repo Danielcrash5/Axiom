@@ -18,7 +18,18 @@ rhi::RHIResult<void> MaterialSystem::build(
         return std::unexpected(rhi::RHIError::invalidDescriptor);
     }
 
-    auto layoutResult = m_backend.createBindGroupLayout(bindGroupLayoutDesc);
+    auto layoutDesc = bindGroupLayoutDesc;
+    if (layoutDesc.entries.empty()) {
+        // Material bindings occupy set 0. Additional sets are managed separately.
+        for (const auto& binding : shaderDesc->bindings) {
+            if (binding.set != 0) continue;
+            if (binding.count != 1) {
+                return std::unexpected(rhi::RHIError::invalidDescriptor);
+            }
+            layoutDesc.entries.push_back({binding.binding, binding.type, binding.visibility});
+        }
+    }
+    auto layoutResult = m_backend.createBindGroupLayout(layoutDesc);
     if (!layoutResult) {
         return std::unexpected(layoutResult.error());
     }

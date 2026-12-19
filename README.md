@@ -130,7 +130,7 @@ Für einen Release-Build `x64-Release` und `x64-Release-Build` verwenden.
 - [x] Interface (Bind(), Unbind())  
 - [x] Fehler-Logging  
 - [x] Laufzeit-Uniform- und Textur-Binding   
-- [x] Shader-Kompilierung zur Laufzeit: GLSL → SPIR-V über vendortes shaderc (`ShaderCompiler`, `ShaderRegistry::compileFromSource`)  
+- [x] Shader-Kompilierung zur Laufzeit mit Slang mit Shader-Reflection (`ShaderCompiler`, `ShaderRegistry::compileFromSource`)
 
 [⬆ Zurück zum Anfang](#📚-inhaltsverzeichnis)
 
@@ -153,7 +153,7 @@ Abgeschlossen
 - [x] Sortierung (nach Material/Textur) und Batching (`RenderQueue`, `BatchBuilder`)  
 - [x] RenderGraph: Present-Target wird pro Frame einmal zentral importiert, das Layout hängt am Zugriff, ein zweiter Schreiber auf ein geteiltes Ziel lädt statt zu clearen  
 - [ ] ECS → RenderQueue: `Render2DSystem` ist Totcode (alte Renderer2D-/DrawCommandBuffer-API, referenziert nicht mehr existierende Komponenten), Neubau nötig  
-- [ ] Erster sichtbarer Quad: Vulkan-GLSL-Shader, Einheits-Quad-Mesh, Entity-`RenderPass`  
+- [ ] Erster sichtbarer Quad: Slang-Shader, Einheits-Quad-Mesh, Entity-`RenderPass`
 - [ ] Kamera-Handling: `CameraComponent` existiert, muss noch in die View-Matrizen verdrahtet werden  
 
 [⬆ Zurück zum Anfang](#📚-inhaltsverzeichnis)
@@ -352,3 +352,19 @@ Nur finaler Platformer
 - [ ] Fibers
 
 [⬆ Zurück zum Anfang](#📚-inhaltsverzeichnis)
+
+
+### Slang-Shader
+
+Eine `.slang`-Datei enthaelt die Einstiegspunkte `vertexMain` und
+`fragmentMain`. Compute-Shader verwenden `computeMain`. Die Stufen werden
+fuer Vulkan als SPIR-V 1.6 kompiliert. Mit `[[vk::location(n)]]` und
+`[[vk::binding(binding, set)]]` lassen sich Eingaben und Ressourcen festlegen.
+Slang liefert die Eingabetypen und Ressourcenbindungen fuer die Registry.
+Das Vertex-Layout muss weiterhin die Byte-Offsets und den Stride der
+CPU-Vertexstruktur angeben. Ein leeres Material-Bind-Layout wird fuer Set 0
+aus der Reflection erzeugt. Weitere Sets werden separat verwaltet.
+
+Der vendorte Slang-Compiler ist derzeit fuer Windows x64 eingebunden.
+Die DLLs werden beim Build neben die Programme kopiert.
+Versions- und Lizenzangaben stehen in `thirdparty/VERSIONS.md`.

@@ -113,8 +113,7 @@ rhi::RHIResult<void> QuadRenderPass::initialize(
     };
 
     auto shaderId = renderer.shaderRegistry().compileFromSource(
-        "engine://shaders/Renderer2D/Quad.vert.glsl",
-        "engine://shaders/Renderer2D/Quad.frag.glsl",
+        "engine://shaders/Renderer2D/Quad.slang",
         std::move(vertexLayout));
     if (!shaderId) {
         return std::unexpected(shaderId.error());

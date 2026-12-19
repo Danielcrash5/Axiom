@@ -19,12 +19,6 @@ struct BindGroupLayoutTag {};
  */
 using BindGroupLayoutHandle = Handle<BindGroupLayoutTag>;
 
-/**
- * @brief Defines the available binding type values.
- * @tparam BindingType Template type used by this type.
- */
-enum class BindingType { uniformBuffer, storageBuffer, sampledTexture, sampler };
-
 /** @brief Stores the data for the bind group layout entry. */
 struct BindGroupLayoutEntry {
     /** @brief Stores the binding. */

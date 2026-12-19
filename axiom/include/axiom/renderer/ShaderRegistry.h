@@ -20,9 +20,7 @@ namespace axiom::renderer {
  */
 enum class ShaderID : uint64_t { invalid = 0 };
 
-// Verwaltet ShaderIDs -> ShaderDesc. Shader werden offline zu SPIR-V
-// kompiliert (glslc aus dem Vulkan SDK), diese Klasse laedt nur fertige
-// .spv-Dateien - keine Runtime-Kompilierung (siehe Design-Doc Roadmap Phase 3).
+// Verwaltet Shader-IDs und die zugehoerigen SPIR-V- und Reflection-Daten.
 /**
  * @brief Provides the shader registry functionality.
  * @tparam ShaderRegistry Template type used by this type.
@@ -40,8 +38,8 @@ public:
         const std::string& vertexSpvPath, const std::string& pixelSpvPath,
         rhi::VertexLayout vertexLayout);
 
-    // Wie loadFromFiles(), aber liest GLSL-QUELLTEXT (ueber VFS, z.B.
-    // "engine://shaders/Quad.vert") und kompiliert ihn zur Laufzeit ueber
+    // Wie loadFromFiles(), aber liest Slang-Quelltext (ueber VFS, z.B.
+    // "engine://shaders/Quad.slang") und kompiliert ihn zur Laufzeit ueber
     // ShaderCompiler zu SPIR-V, statt eine fertige .spv-Datei zu laden.
     // Fuer den Editor gedacht (Live-Kompilierung beim Speichern); ein
     // spaeterer Packager kann dieselbe Methode fuer den Offline-Bake-
@@ -49,13 +47,12 @@ public:
     // (ueber find()->vertexSpirv/pixelSpirv).
     /**
      * @brief Compiles from source.
-     * @param vertexGlslPath The vertex glsl path used by this operation.
-     * @param pixelGlslPath The pixel glsl path used by this operation.
+     * @param slangPath Path to the combined Slang source.
      * @param vertexLayout The vertex layout used by this operation.
      * @return The result of the operation.
      */
     [[nodiscard]] rhi::RHIResult<ShaderID> compileFromSource(
-        const std::string& vertexGlslPath, const std::string& pixelGlslPath,
+        const std::string& slangPath,
         rhi::VertexLayout vertexLayout);
 
     /**

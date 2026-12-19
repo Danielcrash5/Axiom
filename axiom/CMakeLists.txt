@@ -20,7 +20,7 @@ endif()
 set(AXIOM_SLANG_DIR "${CMAKE_SOURCE_DIR}/thirdparty/slang")
 add_library(axiom_slang SHARED IMPORTED GLOBAL)
 set_target_properties(axiom_slang PROPERTIES
-    IMPORTED_LOCATION "${AXIOM_SLANG_DIR}/windows-x64/slang-compiler.dll"
+    IMPORTED_LOCATION "${CMAKE_SOURCE_DIR}/thirdparty/slang/windows-x64/slang-compiler.dll"
     IMPORTED_IMPLIB "${AXIOM_SLANG_DIR}/windows-x64/slang-compiler.lib"
     INTERFACE_INCLUDE_DIRECTORIES "${AXIOM_SLANG_DIR}/include"
 )
@@ -28,8 +28,8 @@ set_target_properties(axiom_slang PROPERTIES
 function(axiom_copy_slang target)
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${AXIOM_SLANG_DIR}/windows-x64/slang-compiler.dll"
-            "${AXIOM_SLANG_DIR}/windows-x64/slang-glslang.dll"
+            "${CMAKE_SOURCE_DIR}/thirdparty/slang/windows-x64/slang-compiler.dll"
+            "${CMAKE_SOURCE_DIR}/thirdparty/slang/windows-x64/slang-glslang.dll"
             "$<TARGET_FILE_DIR:${target}>"
         VERBATIM)
 endfunction()

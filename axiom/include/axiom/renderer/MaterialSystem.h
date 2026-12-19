@@ -29,11 +29,8 @@ public:
     MaterialSystem(rhi::IRHIBackend& backend, ShaderRegistry& shaders)
         : m_backend(backend), m_shaders(shaders) {}
 
-    // bindGroupLayoutDesc beschreibt die Bindings, die material.params
-    // erwartet - der Aufrufer deklariert das explizit (kein Shader-Reflection
-    // in Phase 3). BindlessIndex-Parameter werden NICHT Teil dieser
-    // materialeigenen BindGroup - die laufen ueber ein zusaetzliches Set,
-    // das separat aus BindlessTextureHeap::bindGroup() kommt.
+    // Ein leeres Layout wird aus Slangs Reflection fuer Set 0 erzeugt.
+    // Weitere Sets, etwa fuer Bindless-Texturen, werden separat verwaltet.
     /**
      * @brief Builds the requested resource.
      * @param material The material used by this operation.

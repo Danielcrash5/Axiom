@@ -62,7 +62,7 @@ target_link_libraries(axiom_asset_manager_tests PRIVATE axiom_engine_test GTest:
 axiom_copy_slang(axiom_asset_manager_tests)
 target_precompile_headers(axiom_asset_manager_tests PRIVATE axiom/include/axiom/pch.h)
 
-add_executable(axiom_renderer_tests tests/RendererSmoke.cpp)
+add_executable(axiom_renderer_tests tests/RendererSmoke.cpp tests/SlangCompilerTests.cpp)
 target_link_libraries(axiom_renderer_tests PRIVATE axiom_engine_test GTest::gtest_main)
 axiom_copy_slang(axiom_renderer_tests)
 target_precompile_headers(axiom_renderer_tests PRIVATE axiom/include/axiom/pch.h)

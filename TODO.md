@@ -13,7 +13,7 @@ Die Prefab-Arbeiten aus den Asset-System-Anforderungen sind bewusst zurückgeste
 
 ## Nächste Schritte
 
-1. [x] Erster sichtbarer Quad (Phase 4): Vulkan-GLSL-Shader, Einheits-Quad-Mesh, Entity-`RenderPass`, System `TransformComponent` → `RenderItem`, `CameraComponent` → View-Matrizen.
+1. [x] Erster sichtbarer Quad (Phase 4): Slang-Shader, Einheits-Quad-Mesh, Entity-`RenderPass`, System `TransformComponent` → `RenderItem`, `CameraComponent` → View-Matrizen.
 2. Phase 9 vor Phase 7: Luau-Kern-Wrapper, danach Reflection-Integration. Actor/Future/Scheduler erst später.
 3. Reflection-Code aus dem Testprojekt (C++26, GCC 16.1) ins Haupt-Repo übernehmen.
 
@@ -25,6 +25,6 @@ Die Prefab-Arbeiten aus den Asset-System-Anforderungen sind bewusst zurückgeste
 - ImGuizmo: `add_subdirectory` und Linking in der CMake fehlen (Compile-/Linkfehler).
 - Multi-Viewport: Verhalten bei minimiertem Hauptfenster ist ungetestet (vermutlich werden die Sekundärfenster weiter gerendert, obwohl der Renderer den Hauptfenster-Frame überspringt).
 - Bekannte, harmlose Validation-Meldung `UNASSIGNED-non-acquired-swapchain-image-used` beim schnellen Resize ausgedockter ImGui-Fenster (vermutlich ein Race im ImGui-Vulkan-Backend beim Neuaufbau der Sekundär-Swapchain; nicht abschließend geklärt, auf TRACE gesenkt). Die Ursache ist nicht behoben.
-- shaderc (glslang + SPIRV-Tools) ist über `axiom_engine` auch im Runtime-Build gelinkt, obwohl dort nie ein Shader kompiliert wird. Spätere Trennung in Core-/Editor-Library prüfen.
+- Slang-Kompilierung bei Bedarf aus dem Runtime-Target in eine separate Editor-/Tool-Library verschieben.
 - C++-Hot-Reload (DLL entladen/neu laden): Callback-Tagging muss pro Instanz (HMODULE bzw. Luau-State) erfolgen, nicht pro Kategorie. Tagging allein deckt keine Engine-Callbacks ab, die Rohpointer auf DLL-Objekte capturen; dort Handle/ID statt Rohpointer.
 - README: Phase 1 (OpenGL-Backend) und Phase 3 (EnTT) beschreiben nicht mehr den aktuellen Stand (Vulkan-RHI, flecs).

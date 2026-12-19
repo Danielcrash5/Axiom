@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <axiom/renderer/rhi/ShaderDesc.h>
 
 namespace axiom::renderer {
 
@@ -16,8 +17,8 @@ namespace axiom::renderer {
      */
     enum class ShaderStageKind { vertex, fragment, compute };
 
-    // Kompiliert GLSL (Vulkan-Dialekt: #version 450+, layout(set=,binding=))
-    // zu SPIR-V, in-process ueber shaderc (Teil des Vulkan SDK) - kein
+    // Kompiliert Slang-Quelltext mit den Einstiegspunkten vertexMain, fragmentMain und computeMain
+    // zu SPIR-V, in-process ueber Slang - kein
     // externer Tool-Aufruf, kein Download zur Buildzeit. Ersetzt
     // tools/bake_shaders.py.
     //
@@ -38,13 +39,15 @@ namespace axiom::renderer {
         struct Result {
             /** @brief Stores the spirv. */
             std::vector<uint32_t> spirv;
+            std::vector<rhi::VertexAttribute> inputs;
+            std::vector<rhi::ReflectedBinding> bindings;
             /** @brief Stores the errors. */
             std::string errors;   // leer bei Erfolg, sonst Compiler-Diagnose
             /** @brief Stores the warnings. */
             std::string warnings; // kann auch bei Erfolg gefuellt sein
         };
 
-        // source: GLSL-Quelltext (nicht Dateipfad - Aufrufer liest z.B. ueber
+        // source: Slang-Quelltext (nicht Dateipfad - Aufrufer liest z.B. ueber
         // VFS::ReadFile, damit #include-Aufloesung ueber Mounts moeglich
         // bleibt und der Editor Live-Text ohne Zwischendatei kompilieren
         // kann). sourceName: nur fuer Fehlermeldungen (z.B.

@@ -585,7 +585,7 @@ Ein `PostEffectPass` bekommt eine `RenderLayerMask targetLayers`. Items, deren L
 7. Ein minimaler Test-Pass (Clear-Screen) end-to-end durchs Backend
 
 **Phase 3 – Material, Pipelines & Bindless**
-8. `VertexLayout` + `ShaderDesc` (Abschnitt 5/6) definieren – Shader werden offline zu SPIR-V kompiliert (`glslc` aus dem Vulkan SDK), keine Runtime-Kompilierung; `ShaderDesc` referenziert kompilierte `.spv`-Dateien
+8. `VertexLayout` + `ShaderDesc` (Abschnitt 5/6) definieren – Shader werden mit Slang zu SPIR-V kompiliert. Die Registry unterstuetzt Quelltext und vorbereitete `.spv`-Dateien und speichert reflektierte Bindings
 9. `IRHIBackend::createPipeline(const PipelineDesc&)` + `PipelineDesc` (baut auf `VertexLayout`/`ShaderDesc` auf)
 10. `IRHIBackend`: BindGroup-Erzeugung (`createBindGroup`) ergänzen
 11. `CommandList` vervollständigen: `bindPipeline`, `bindVertexBuffer`, `bindIndexBuffer`, `bindGroup`, `draw`, `drawIndexed`, `dispatch`
