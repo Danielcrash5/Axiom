@@ -94,6 +94,14 @@ function(axiom_add_asset_pack pack_target output_dir pack_name input_dir)
 
     set(output_file "${output_dir}/${pack_name}")
 
+    add_custom_command(
+        OUTPUT "${output_file}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${output_dir}"
+        COMMAND ${CMAKE_COMMAND} -E tar cf "${output_file}" --format=zip -- .
+        WORKING_DIRECTORY "${input_dir}"
+        DEPENDS ${pack_input_files}
+        VERBATIM
+    )
     add_custom_target(${pack_target} DEPENDS "${output_file}")
 endfunction()
 
