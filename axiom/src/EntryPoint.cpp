@@ -45,11 +45,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     int argc = __argc;
     char **argv = __argv;
 
-    axiom::Application *app = axiom::CreateApplication();
+    axiom::Application *app = axiom::createApplication();
     if (!app)
         return EXIT_FAILURE;
 
-    app->Run(argc, argv);
+    app->run(argc, argv);
     delete app;
     return EXIT_SUCCESS;
 }
