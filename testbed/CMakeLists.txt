@@ -10,7 +10,8 @@ target_include_directories(testbed
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_sources(testbed PRIVATE ${TESTBED_SOURCES})
+# Link the entry point directly so MinGW can resolve WinMain in GUI builds.
+target_sources(testbed PRIVATE ${TESTBED_SOURCES} ${CMAKE_SOURCE_DIR}/axiom/src/EntryPoint.cpp)
 
 axiom_copy_slang(testbed)
 
