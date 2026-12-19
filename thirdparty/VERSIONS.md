@@ -1,6 +1,6 @@
 # Third-Party-Abhängigkeiten
 
-Alle Bibliotheken unter `thirdparty/` sind als Quellcode kopiert (kein Package Manager, keine Submodule).
+Bibliotheken unter `thirdparty/` werden lokal eingecheckt (kein Package Manager, keine Submodule).
 Diese Datei ist die einzige Quelle der Wahrheit für Herkunft, Version und lokale Änderungen.
 
 **Regeln**
@@ -18,11 +18,8 @@ Diese Datei ist die einzige Quelle der Wahrheit für Herkunft, Version und lokal
 
 | Ordner | Zweck | Upstream | Version (Tag/Commit) | Lizenz (kurz) | Eingebunden als | Lokale Patches |
 |---|---|---|---|---|---|---|
+| `slang` | Shader nach SPIR-V, Reflection | https://github.com/shader-slang/slang | v2026.24.2 | Apache-2.0 WITH LLVM-exception | Windows x64 Release-Bibliothek und Header | keine |
 | `flecs` | ECS | https://github.com/SanderMertens/flecs | TODO | MIT | Amalgamierte Quelle (`flecs.c`/`flecs.h`) | TODO (keine?) |
-| `shaderc` | GLSL → SPIR-V zur Laufzeit | https://github.com/google/shaderc | TODO | Apache-2.0 | Quellcode, `add_subdirectory` | TODO |
-| `glslang` | Abhängigkeit von shaderc | https://github.com/KhronosGroup/glslang | TODO (laut `DEPS` von shaderc) | gemischt (überwiegend BSD-3-Clause) | Quellcode, via shaderc | TODO |
-| `SPIRV-Tools` | Abhängigkeit von shaderc | https://github.com/KhronosGroup/SPIRV-Tools | TODO (laut `DEPS` von shaderc) | Apache-2.0 | Quellcode, via shaderc | TODO |
-| `SPIRV-Headers` | Abhängigkeit von shaderc | https://github.com/KhronosGroup/SPIRV-Headers | TODO (laut `DEPS` von shaderc) | MIT-ähnlich | Quellcode, via shaderc | TODO |
 | `SDL3` | Fenster, Input, Audio-Ausgabe | https://github.com/libsdl-org/SDL | TODO | zlib | TODO (Quellcode / Binary) | TODO |
 | `glm` | Mathematik | https://github.com/g-truc/glm | TODO | MIT | Header-only | TODO |
 | `imgui` | Editor-UI | https://github.com/ocornut/imgui | TODO (Branch `docking`?) | MIT | Quellcode | TODO |
@@ -36,14 +33,16 @@ Diese Datei ist die einzige Quelle der Wahrheit für Herkunft, Version und lokal
 Nicht in der Tabelle, aber zu prüfen: Vulkan-Header/-Loader (kommen aus dem Vulkan SDK bzw. dem System,
 nicht aus `thirdparty/`), `stb_*`, Box2D, Jolt, FiberTaskingLib, Luau. Nur eintragen, wenn tatsächlich eingebunden.
 
-## shaderc und seine Abhängigkeiten
+## Slang
 
-Die Revisionen von glslang, SPIRV-Tools und SPIRV-Headers müssen zu der shaderc-Version passen.
-Maßgeblich ist die Datei `DEPS` im shaderc-Tag, das hier eingetragen ist. Diese drei Bibliotheken nie einzeln
-aktualisieren, sondern nur gemeinsam mit shaderc.
-
-Besonderheit Toolchain: Die vorkompilierten `shaderc_combined(d).lib` des Vulkan SDK sind MSVC-ABI und mit MinGW/libstdc++
-nicht linkbar. Deshalb aus Quellcode.
+Unveraenderte Dateien aus `slang-2026.24.2-windows-x86_64.zip` (v2026.24.2).
+SHA-256 des Archivs:
+`FB138ECE3D9D67ECD34006A19CD08E60E089E3BBE2FAB6949F6AE7F09BADA757`.
+Header und benoetigte Compiler-Bibliotheken sind eingecheckt. Der Release-Build
+wird verwendet, weil Slangs eigener Compiler-Build zusaetzliche Toolchain-
+Abhaengigkeiten benoetigt. Die Einbindung unterstuetzt Windows x64.
+Bei Updates Header, Importbibliothek und DLLs gemeinsam ersetzen und die
+Shader-Tests mit der WinLibs-Toolchain ausfuehren.
 
 ## flecs
 
