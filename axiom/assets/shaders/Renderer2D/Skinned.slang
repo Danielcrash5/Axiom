@@ -1,3 +1,5 @@
+import Renderer2DCommon;
+
 struct Transforms {
     float4x4 viewProjection;
     float4x4 transform;
@@ -24,8 +26,7 @@ VertexOutput vertexMain(VertexInput input) {
         transforms.bones[int(input.boneIndices.z)] * input.boneWeights.z +
         transforms.bones[int(input.boneIndices.w)] * input.boneWeights.w;
     VertexOutput output;
-    output.position = mul(transforms.viewProjection, mul(transforms.transform,
-                          mul(skin, float4(input.position, 1))));
+    output.position = transformPosition(transforms.viewProjection, transforms.transform, mul(skin, float4(input.position, 1)));
     output.color = input.color;
     output.uv = input.uv;
     return output;

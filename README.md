@@ -362,7 +362,9 @@ fuer Vulkan als SPIR-V 1.6 kompiliert. Mit `[[vk::location(n)]]` und
 `[[vk::binding(binding, set)]]` lassen sich Eingaben und Ressourcen festlegen.
 Slang liefert die Eingabetypen und Ressourcenbindungen fuer die Registry.
 Das Vertex-Layout muss weiterhin die Byte-Offsets und den Stride der
-CPU-Vertexstruktur angeben. Ein leeres Material-Bind-Layout wird fuer Set 0
+CPU-Vertexstruktur angeben. Slang-Module lassen sich mit `import Renderer2DCommon;`
+verwenden. Der Ordner der Quelldatei wird als Suchpfad verwendet. Exportierte
+Deklarationen im Modul muessen `public` sein. Ein leeres Material-Bind-Layout wird fuer Set 0
 aus der Reflection erzeugt. Weitere Sets werden separat verwaltet.
 
 Der vendorte Slang-Compiler ist derzeit fuer Windows x64 eingebunden.

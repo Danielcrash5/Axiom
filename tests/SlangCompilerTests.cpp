@@ -1,4 +1,5 @@
 #include <axiom/renderer/ShaderCompiler.h>
+#include <axiom/assets/VFS.h>
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>
@@ -73,4 +74,29 @@ TEST(SlangCompilerTest, CompilesTestbedShaders) {
             EXPECT_FALSE(result.spirv.empty());
         }
     }
+}
+
+
+TEST(SlangCompilerTest, ImportsModulesFromVfsMount) {
+    const auto assets = std::filesystem::path(AXIOM_ENGINE_ASSET_PATH);
+    ASSERT_TRUE(axiom::VFS::mount("slangtest", assets.string()));
+    const auto path = std::string("slangtest://shaders/Renderer2D/Line.slang");
+    std::vector<uint8_t> bytes;
+    const bool read = axiom::VFS::readFile(path, bytes);
+    EXPECT_TRUE(read);
+    if (read) {
+        const std::string source(bytes.begin(), bytes.end());
+        auto result = ShaderCompiler{}.compile(source, path, ShaderStageKind::vertex);
+        EXPECT_TRUE(result.errors.empty()) << result.errors;
+        EXPECT_FALSE(result.spirv.empty());
+    }
+    axiom::VFS::unmount("slangtest");
+}
+
+TEST(SlangCompilerTest, ReportsMissingImport) {
+    auto result = ShaderCompiler{}.compile(
+        R"(import MissingAxiomModule; [shader("vertex")] float4 vertexMain() : SV_Position { return 0; })",
+        "missing.slang", ShaderStageKind::vertex);
+    EXPECT_FALSE(result.errors.empty());
+    EXPECT_TRUE(result.spirv.empty());
 }

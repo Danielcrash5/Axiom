@@ -1,3 +1,5 @@
+import Renderer2DCommon;
+
 struct Transforms { float4x4 viewProjection; float4x4 transform; };
 [[vk::binding(0, 0)]] ConstantBuffer<Transforms> transforms;
 struct VertexInput {
@@ -15,7 +17,7 @@ struct VertexOutput {
 [shader("vertex")]
 VertexOutput vertexMain(VertexInput input) {
     VertexOutput output;
-    output.position = mul(transforms.viewProjection, mul(transforms.transform, float4(input.position, 1)));
+    output.position = transformPosition(transforms.viewProjection, transforms.transform, float4(input.position, 1));
     output.color = input.color;
     output.thickness = input.thickness;
     output.localPosition = input.localPosition;
