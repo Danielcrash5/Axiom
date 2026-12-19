@@ -63,6 +63,9 @@ namespace axiom {
          * @return The result of the operation.
          */
         bool processEvent(const SDL_Event &event) override;
+
+        /** @brief Report ImGui keyboard, pointer and touch capture. */
+        [[nodiscard]] InputCapture getInputCapture() const override;
         /**
          * @brief Renders additional viewports.
          */

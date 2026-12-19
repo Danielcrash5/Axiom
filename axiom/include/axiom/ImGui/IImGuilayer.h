@@ -6,6 +6,7 @@
 #pragma once
 
 #include "axiom/core/Layer.h"
+#include "axiom/Input/InputTypes.h"
 #include "axiom/events/EventBus.h"
 #include "axiom/events/Events.h"
 #include "axiom/platform/Window.h"
@@ -74,6 +75,9 @@ namespace axiom {
          * @return The result of the operation.
          */
         virtual bool processEvent(const SDL_Event &event) { return false; }
+
+        /** @brief Report input sources currently owned by the UI. */
+        [[nodiscard]] virtual InputCapture getInputCapture() const { return {}; }
 
         // Zeichnet und praesentiert aus dem Dockspace herausgezogene
         // ImGui-Fenster als eigene OS-Fenster (ImGuiConfigFlags_ViewportsEnable).

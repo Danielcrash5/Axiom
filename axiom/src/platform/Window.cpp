@@ -76,6 +76,8 @@ namespace axiom {
     void Window::pollEvents() {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
+            if (m_nativeEventObserver)
+                m_nativeEventObserver(event);
             if (m_nativeEventHook && m_nativeEventHook(event))
                 continue;
             switch (event.type) {

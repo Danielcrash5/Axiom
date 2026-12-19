@@ -31,6 +31,27 @@ class Testbed : public axiom::Application {
      * @brief Handles the init callback.
      */
     void onInit() override {
+        auto cameraContext = std::make_shared<axiom::InputContext>("Camera");
+        auto &cameraBindings = cameraContext->getActionMap();
+        const auto bindKey = [&](const char *action, axiom::KeyCode key) {
+            cameraBindings.bindButton(action, {axiom::InputSource::keyboard, key});
+        };
+        bindKey("CameraLeft", axiom::key::a);
+        bindKey("CameraLeft", axiom::key::left);
+        bindKey("CameraRight", axiom::key::d);
+        bindKey("CameraRight", axiom::key::right);
+        bindKey("CameraUp", axiom::key::w);
+        bindKey("CameraUp", axiom::key::up);
+        bindKey("CameraDown", axiom::key::s);
+        bindKey("CameraDown", axiom::key::down);
+        bindKey("ZoomOut", axiom::key::q);
+        bindKey("ZoomIn", axiom::key::e);
+        bindKey("ResetCamera", axiom::key::r);
+        cameraBindings.bindAxis("CameraScroll", {{axiom::InputSource::mouse,
+            static_cast<int>(axiom::MouseAxis::scrollY), 0, true}});
+        getInputSystem().registerContext(cameraContext);
+        getInputSystem().pushContext("Camera");
+
         axiom::VFS::mountPath("game://", AXIOM_GAME_ASSET_PATH);
 
         auto& renderer = getRenderer();
@@ -258,36 +279,32 @@ class Testbed : public axiom::Application {
      * @param dt The dt used by this operation.
      */
     void updateCamera(double dt) {
-        auto &input = GetMainInput();
+        const auto &input = getInputSystem();
         auto &transform =
             m_mainCamera.getComponent<axiom::TransformComponent>();
         auto &camera = m_mainCamera.getComponent<axiom::CameraComponent>();
 
         const float moveSpeed = 90.0f * static_cast<float>(dt);
-        if (input.isKeyPressed(axiom::key::a) ||
-            input.isKeyPressed(axiom::key::left))
+        if (input.isActionPressed("CameraLeft"))
             transform.Translation.x -= moveSpeed;
-        if (input.isKeyPressed(axiom::key::d) ||
-            input.isKeyPressed(axiom::key::right))
+        if (input.isActionPressed("CameraRight"))
             transform.Translation.x += moveSpeed;
-        if (input.isKeyPressed(axiom::key::w) ||
-            input.isKeyPressed(axiom::key::up))
+        if (input.isActionPressed("CameraUp"))
             transform.Translation.y += moveSpeed;
-        if (input.isKeyPressed(axiom::key::s) ||
-            input.isKeyPressed(axiom::key::down))
+        if (input.isActionPressed("CameraDown"))
             transform.Translation.y -= moveSpeed;
 
-        const glm::vec2 scroll = input.getMouseScrollDelta();
-        if (scroll.y != 0.0f)
+        const float scroll = input.getAxis("CameraScroll");
+        if (scroll != 0.0f)
             m_cameraSize =
-                glm::clamp(m_cameraSize - scroll.y * 8.0f, 70.0f, 260.0f);
-        if (input.isKeyPressed(axiom::key::q))
+                glm::clamp(m_cameraSize - scroll * 8.0f, 70.0f, 260.0f);
+        if (input.isActionPressed("ZoomOut"))
             m_cameraSize =
                 glm::min(260.0f, m_cameraSize + 80.0f * static_cast<float>(dt));
-        if (input.isKeyPressed(axiom::key::e))
+        if (input.isActionPressed("ZoomIn"))
             m_cameraSize =
                 glm::max(70.0f, m_cameraSize - 80.0f * static_cast<float>(dt));
-        if (input.isKeyPressed(axiom::key::r)) {
+        if (input.wasActionPressed("ResetCamera")) {
             transform.Translation = glm::vec3(0.0f);
             m_cameraSize = 180.0f;
         }

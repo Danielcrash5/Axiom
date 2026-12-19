@@ -37,6 +37,8 @@ namespace axiom {
          */
         EventBus(const EventBus &) = delete;
         EventBus &operator=(const EventBus &) = delete;
+        EventBus(EventBus &&) = delete;
+        EventBus &operator=(EventBus &&) = delete;
 
         // =========================================================
         // Subscribe
@@ -54,7 +56,7 @@ namespace axiom {
         template <typename T>
         uint64_t subscribe(ListenerFn<T> callback, int priority = 0) {
 
-            std::type_index type = std::type_index(typeid(T));
+            const auto type = std::type_index(typeid(T));
 
             Listener listener;
             listener.ID = ++m_lastId;
@@ -81,7 +83,7 @@ namespace axiom {
          */
         template <typename T> void unsubscribe(uint64_t id) {
 
-            std::type_index type = std::type_index(typeid(T));
+            const auto type = std::type_index(typeid(T));
 
             auto it = m_listeners.find(type);
             if (it == m_listeners.end())
@@ -161,7 +163,7 @@ namespace axiom {
         void sort(const std::type_index &type) {
             auto &vec = m_listeners[type];
 
-            std::sort(vec.begin(), vec.end(),
+            std::ranges::sort(vec,
                       [](const Listener &a, const Listener &b) {
                           return a.Priority > b.Priority;
                       });
@@ -178,7 +180,7 @@ namespace axiom {
          * @return The result of the operation.
          */
         template <typename T> bool publishInternal(T &event) {
-            std::type_index type = std::type_index(typeid(T));
+            const auto type = std::type_index(typeid(T));
 
             auto it = m_listeners.find(type);
             if (it == m_listeners.end())
@@ -201,7 +203,12 @@ namespace axiom {
             /**
              * @brief Releases resources owned by IQueuedEvent.
              */
+            IQueuedEvent() = default;
             virtual ~IQueuedEvent() = default;
+            IQueuedEvent(const IQueuedEvent &) = delete;
+            IQueuedEvent &operator=(const IQueuedEvent &) = delete;
+            IQueuedEvent(IQueuedEvent &&) = delete;
+            IQueuedEvent &operator=(IQueuedEvent &&) = delete;
             /**
              * @brief Dispatches the pending event or command.
              * @param bus The bus used by this operation.

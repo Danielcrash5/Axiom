@@ -13,6 +13,9 @@
 namespace axiom {
 
     SDL_Window *Input::sWindow = nullptr;
+    InputCapture Input::sCapture{};
+    std::array<bool, SDL_SCANCODE_COUNT> Input::sBlockedKeys{};
+    std::array<bool, 9> Input::sBlockedMouse{};
 
     std::array<bool, SDL_SCANCODE_COUNT> Input::sCurrentKeys{};
     std::array<bool, SDL_SCANCODE_COUNT> Input::sPreviousKeys{};
@@ -58,7 +61,16 @@ namespace axiom {
         sJoystickCount = 0;
         sCustomDevices.clear();
         sWindow = nullptr;
+        sCapture = {};
+        sBlockedKeys.fill(false);
+        sBlockedMouse.fill(false);
+        sCurrentKeys.fill(false);
+        sPreviousKeys.fill(false);
+        sCurrentMouse.fill(false);
+        sPreviousMouse.fill(false);
     }
+
+    void Input::setCapture(InputCapture capture) { sCapture = capture; }
 
     void Input::update() {
         sPreviousKeys = sCurrentKeys;
@@ -72,8 +84,14 @@ namespace axiom {
         const bool *keyboardState = SDL_GetKeyboardState(&keyCount);
         const int copyCount =
             std::min(keyCount, static_cast<int>(SDL_SCANCODE_COUNT));
-        for (int key = 0; key < copyCount; ++key)
-            sCurrentKeys[key] = keyboardState[key];
+        for (int key = 0; key < copyCount; ++key) {
+            const bool down = keyboardState[key];
+            if (sCapture.keyboard)
+                sBlockedKeys[key] = down;
+            else if (!down)
+                sBlockedKeys[key] = false;
+            sCurrentKeys[key] = down && !sCapture.keyboard && !sBlockedKeys[key];
+        }
         for (int key = copyCount; key < SDL_SCANCODE_COUNT; ++key)
             sCurrentKeys[key] = false;
 
@@ -83,9 +101,21 @@ namespace axiom {
             SDL_GetMouseState(&mouseX, &mouseY);
         sMousePosition = glm::vec2(mouseX, mouseY);
 
-        for (size_t button = 0; button < sCurrentMouse.size(); ++button)
-            sCurrentMouse[button] =
-                (mouseState & SDL_BUTTON_MASK(static_cast<int>(button))) != 0;
+        for (size_t button = 1; button < sCurrentMouse.size(); ++button) {
+            const bool down = (mouseState & SDL_BUTTON_MASK(static_cast<int>(button))) != 0;
+            if (sCapture.mouse)
+                sBlockedMouse[button] = down;
+            else if (!down)
+                sBlockedMouse[button] = false;
+            sCurrentMouse[button] = down && !sCapture.mouse && !sBlockedMouse[button];
+        }
+        // Never carry pointer motion or scrolling through a UI-owned frame.
+        static bool wasMouseCaptured = false;
+        if (sCapture.mouse || wasMouseCaptured) {
+            sPreviousMousePosition = sMousePosition;
+            sMouseScroll = glm::vec2(0.0f);
+        }
+        wasMouseCaptured = sCapture.mouse;
 
         SDL_UpdateGamepads();
         SDL_UpdateJoysticks();

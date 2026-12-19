@@ -70,7 +70,11 @@ namespace axiom {
             [this](WindowResizeEvent &e) { return onWindowResize(e); });
 
         m_input.init(m_window->getNativeHandle());
-        m_inputSystem.init();
+        m_inputSystem.setEventBus(&m_eventBus);
+        m_inputBackend.init(m_window->getNativeHandle());
+        m_window->setNativeEventObserver([this](const SDL_Event &event) {
+            m_inputBackend.processEvent(event);
+        });
 
         VFS::init();
         bool engineAssetPathUsedFallback = false;
@@ -258,9 +262,14 @@ namespace axiom {
     void Application::mainUpdate() {
         AXIOM_PROFILE_SCOPE("Application::MainUpdate");
 
+        const InputCapture uiCapture = m_ImGuiLayer ? m_ImGuiLayer->getInputCapture() : InputCapture{};
+        const InputCapture capture = m_inputCaptureOverride.value_or(uiCapture);
+        m_inputSystem.setCapture(capture);
+        Input::setCapture(capture);
         m_window->pollEvents();
         m_eventBus.dispatchQueued();
 
+        Input::update();
         m_inputSystem.update();
 
         double dt = Time::getDeltaTime();
@@ -289,6 +298,8 @@ namespace axiom {
         // ImGui haengt am Vulkan-Device: VOR dem Renderer abbauen. Als Member
         // (public, weit oben deklariert) wuerde es sonst erst NACH m_Renderer
         // zerstoert.
+        m_window->setNativeEventObserver(nullptr);
+        m_inputBackend.shutdown();
         m_window->setNativeEventHook(nullptr);
         m_ImGuiLayer.reset();
 

@@ -67,10 +67,15 @@ target_precompile_headers(axiom_renderer_tests PRIVATE axiom/include/axiom/pch.h
 # (keine wiederholte Parse-Ersparnis ueber viele Dateien), aber nicht null
 # und die drei Zeilen kosten nichts.
 
+add_executable(axiom_input_tests tests/InputSystemTests.cpp)
+target_link_libraries(axiom_input_tests PRIVATE axiom_engine_test GTest::gtest_main)
+target_precompile_headers(axiom_input_tests PRIVATE axiom/include/axiom/pch.h)
+
 include(GoogleTest)
 gtest_discover_tests(axiom_asset_serializer_tests)
 gtest_discover_tests(axiom_asset_manager_tests)
 gtest_discover_tests(axiom_renderer_tests)
+gtest_discover_tests(axiom_input_tests)
 
 function(axiom_add_asset_pack pack_target output_dir pack_name input_dir)
     if(NOT IS_DIRECTORY "${input_dir}")

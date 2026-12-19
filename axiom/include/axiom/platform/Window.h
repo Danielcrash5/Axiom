@@ -71,6 +71,12 @@ namespace axiom {
          */
         SDL_Window *getNativeHandle() const;
 
+        /** @brief Observe native events before the UI decides whether to consume them. */
+        using NativeEventObserver = std::function<void(const SDL_Event &)>;
+        void setNativeEventObserver(NativeEventObserver observer) {
+            m_nativeEventObserver = std::move(observer);
+        }
+
         // Sieht jedes rohe SDL_Event VOR der Uebersetzung in EventBus-Events.
         // Rueckgabe true = Event konsumiert (z.B. von ImGui), wird verworfen.
         /**
@@ -104,6 +110,7 @@ namespace axiom {
         EventBus &m_eventBus;
         /** @brief Stores the native event hook. */
         NativeEventHook m_nativeEventHook;
+        NativeEventObserver m_nativeEventObserver;
 
         /** @brief Stores the should close. */
         bool m_shouldClose = false;

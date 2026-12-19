@@ -418,6 +418,13 @@ namespace axiom {
         ImGui::RenderPlatformWindowsDefault();
     }
 
+    InputCapture VulkanImGuiLayer::getInputCapture() const {
+        if (!ImGui::GetCurrentContext())
+            return {};
+        const ImGuiIO &io = ImGui::GetIO();
+        return {io.WantCaptureKeyboard || io.WantTextInput, io.WantCaptureMouse, io.WantCaptureMouse, false};
+    }
+
     bool VulkanImGuiLayer::processEvent(const SDL_Event &event) {
         ImGui_ImplSDL3_ProcessEvent(&event);
 

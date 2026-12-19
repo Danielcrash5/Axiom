@@ -10,6 +10,7 @@
 #include "axiom/events/Events.h"
 #include "axiom/input/Input.h"
 #include "axiom/input/InputSystem.h"
+#include "axiom/Input/SDLInputBackend.h"
 #include "axiom/platform/Window.h"
 #include "axiom/renderer/Renderer.h"
 #include "axiom/renderer/adapters/SDL3Window.h"
@@ -19,6 +20,7 @@
 #include "axiom/ecs/Scene.h"
 #include "axiom/ecs/SystemManager.h"
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -148,6 +150,14 @@ namespace axiom {
          * @return The result of the operation.
          */
         InputSystem &getInputSystem() { return m_inputSystem; }
+
+        /**
+         * @brief Override UI capture for the next input frame.
+         * @param capture Explicit source ownership, or std::nullopt to use the UI.
+         */
+        void setInputCaptureOverride(std::optional<InputCapture> capture) {
+            m_inputCaptureOverride = capture;
+        }
 
         /**
          * @brief Returns the scene.
@@ -359,7 +369,9 @@ namespace axiom {
         static Application *sInstance;
 
         /** @brief Stores the input system. */
+        std::optional<InputCapture> m_inputCaptureOverride;
         InputSystem m_inputSystem;
+        SDLInputBackend m_inputBackend{m_inputSystem};
         /** @brief Stores the input. */
         Input m_input;
 

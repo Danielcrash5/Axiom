@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "CustomInputDevice.h"
+#include "InputTypes.h"
 #include "GamepadCodes.h"
 #include "JoystickCodes.h"
 #include "KeyCodes.h"
@@ -44,6 +45,9 @@ namespace axiom {
          * @brief Updates the object state.
          */
         static void update();
+
+        /** @brief Reserve UI-owned sources for the legacy polling API. */
+        static void setCapture(InputCapture capture);
 
         // ================= Keyboard =================
         /**
@@ -543,6 +547,9 @@ namespace axiom {
 
         /** @brief Stores the window. */
         static SDL_Window *sWindow;
+        static InputCapture sCapture;
+        static std::array<bool, SDL_SCANCODE_COUNT> sBlockedKeys;
+        static std::array<bool, 9> sBlockedMouse;
 
         /** @brief Stores the current keys. */
         static std::array<bool, SDL_SCANCODE_COUNT> sCurrentKeys;
