@@ -1,22 +1,44 @@
 #include <axiom/plugins/PluginManager.h>
 #include <axiom/plugins/PluginApi.h>
+#include "PluginEcs.h"
 #include <SDL3/SDL_loadso.h>
 #include <SDL3/SDL_error.h>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace axiom {
 namespace {
+
+struct FileStamp {
+    std::filesystem::file_time_type time;
+    std::uintmax_t size;
+    bool operator==(const FileStamp&) const = default;
+};
+
+std::optional<FileStamp> stamp(const std::filesystem::path& path) {
+    std::error_code ec;
+    auto time = std::filesystem::last_write_time(path, ec);
+    if (ec) return {};
+    auto size = std::filesystem::file_size(path, ec);
+    if (ec) return {};
+    return FileStamp{time, size};
+}
 
 struct Module {
     SDL_SharedObject* library = nullptr;
     const AxiomPluginApi* api = nullptr;
     void* instance = nullptr;
-    std::filesystem::path shadow;
+    std::filesystem::path shadow, source;
     std::string name;
-    std::vector<std::string> types;
+    std::vector<reflection::TypeDescription> types;
+    bool autoReload = false;
+    std::optional<FileStamp> accepted, pending;
+    std::chrono::steady_clock::time_point pendingSince{};
 
     ~Module() {
         if (instance) api->destroy(instance);
@@ -24,18 +46,19 @@ struct Module {
         std::error_code ignored;
         if (!shadow.empty()) std::filesystem::remove(shadow, ignored);
     }
-
     std::string registryName() const { return "Plugin:" + name; }
 };
 
 std::unique_ptr<Module> openModule(const std::filesystem::path& path, std::string& error) {
     static std::atomic_uint64_t sequence = 0;
     auto module = std::make_unique<Module>();
+    module->source = path;
+    module->accepted = stamp(path);
     std::error_code ec;
     auto temp = std::filesystem::temp_directory_path(ec);
     if (ec) { error = ec.message(); return {}; }
-    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    module->shadow = temp / ("axiom-plugin-" + std::to_string(stamp) + "-" +
+    const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
+    module->shadow = temp / ("axiom-plugin-" + std::to_string(now) + "-" +
                               std::to_string(sequence++) + path.extension().string());
     if (!std::filesystem::copy_file(path, module->shadow, std::filesystem::copy_options::none, ec)) {
         error = "Cannot copy plugin: " + ec.message();
@@ -49,21 +72,37 @@ std::unique_ptr<Module> openModule(const std::filesystem::path& path, std::strin
     module->api = entry(AXIOM_PLUGIN_ABI_VERSION);
     const auto* api = module->api;
     if (!api || api->abiVersion != AXIOM_PLUGIN_ABI_VERSION || !api->name || !*api->name ||
+        std::string_view(api->name) == "Axiom" ||
         !api->create || !api->destroy || !api->update || !api->saveState || !api->loadState ||
-        (api->typeCount && !api->typeNames)) {
+        (api->typeCount && !api->types)) {
         error = "Invalid plugin API or ABI version";
         return {};
     }
     module->name = api->name;
     std::unordered_set<std::string> names;
+    std::unordered_set<uint64_t> ids;
     for (size_t i = 0; i < api->typeCount; ++i) {
-        const char* name = api->typeNames[i];
+        const auto& type = api->types[i];
+        const char* name = type.name;
         if (!name || !std::string_view(name).starts_with(module->name + "::") ||
-            !names.emplace(name).second) {
-            error = "Invalid or duplicate plugin type name";
+            std::string_view(name).size() == module->name.size() + 2 ||
+            !names.emplace(name).second || !ids.emplace(reflection::MakeTypeId(name)).second ||
+            (type.fieldCount && !type.fields)) {
+            error = "Invalid or duplicate plugin type";
             return {};
         }
-        module->types.emplace_back(name);
+        reflection::TypeDescription desc{reflection::MakeTypeId(name), name, module->registryName(), {}};
+        std::unordered_set<std::string> fields;
+        for (size_t j = 0; j < type.fieldCount; ++j) {
+            const auto& field = type.fields[j];
+            const char* fieldType = plugin_detail::valueTypeName(field.type);
+            if (!field.name || !*field.name || !fieldType || !fields.emplace(field.name).second) {
+                error = "Invalid or duplicate plugin field";
+                return {};
+            }
+            desc.members.push_back({field.name, field.name, fieldType, name, reflection::MemberKind::Field, {}});
+        }
+        module->types.push_back(std::move(desc));
     }
     return module;
 }
@@ -83,29 +122,41 @@ bool snapshot(const Module& module, std::vector<std::byte>& state, std::string& 
     state = std::move(bytes);
     return true;
 }
-
 }
 
 struct PluginManager::Impl {
     explicit Impl(reflection::TypeRegistry& registry) : registry(registry) {}
     reflection::TypeRegistry& registry;
     std::unordered_map<std::string, std::unique_ptr<Module>> modules;
+    std::vector<std::string> errors;
 
     bool validateTypes(const Module& module, bool replacing, std::string& error) const {
-        for (const auto& name : module.types) {
-            const auto* existing = registry.Find(reflection::MakeTypeId(name));
+        for (const auto& type : module.types) {
+            const auto* existing = registry.Find(type.id);
             if (existing && (!replacing || existing->module != module.registryName() ||
-                             existing->qualifiedName != name)) {
-                error = "Type ID already registered: " + name;
+                             existing->qualifiedName != type.qualifiedName)) {
+                error = "Type ID already registered: " + type.qualifiedName;
                 return false;
             }
         }
         return true;
     }
-
     void registerTypes(const Module& module) {
-        for (const auto& name : module.types)
-            registry.Register({reflection::MakeTypeId(name), name, module.registryName(), {}});
+        for (const auto& type : module.types) registry.Register(type);
+    }
+    static bool sameSchema(const Module& a, const Module& b) {
+        if (a.types.size() != b.types.size()) return false;
+        for (const auto& type : a.types) {
+            auto it = std::find_if(b.types.begin(), b.types.end(), [&](const auto& other) {
+                return type.qualifiedName == other.qualifiedName;
+            });
+            if (it == b.types.end() || type.members.size() != it->members.size()) return false;
+            for (const auto& field : type.members)
+                if (std::none_of(it->members.begin(), it->members.end(), [&](const auto& other) {
+                    return field.name == other.name && field.type == other.type;
+                })) return false;
+        }
+        return true;
     }
 };
 
@@ -137,6 +188,10 @@ bool PluginManager::reload(const std::string& name, const std::filesystem::path&
     auto replacement = openModule(library, error);
     if (!replacement) return false;
     if (replacement->name != name) { error = "Plugin name changed"; return false; }
+    if (!Impl::sameSchema(*it->second, *replacement)) {
+        error = "Plugin component schema changed; migrate component data before reloading";
+        return false;
+    }
     if (!m_impl->validateTypes(*replacement, true, error)) return false;
     replacement->instance = replacement->api->create();
     if (!replacement->instance || !replacement->api->loadState(replacement->instance, state.data(), state.size())) {
@@ -145,6 +200,7 @@ bool PluginManager::reload(const std::string& name, const std::filesystem::path&
     }
     m_impl->registry.RemoveModule(it->second->registryName());
     m_impl->registerTypes(*replacement);
+    replacement->autoReload = it->second->autoReload;
     it->second = std::move(replacement);
     return true;
 }
@@ -158,7 +214,52 @@ bool PluginManager::unload(const std::string& name) {
 }
 
 void PluginManager::update(double dt) {
-    for (auto& [name, module] : m_impl->modules) module->api->update(module->instance, dt);
+    pollChanges();
+    AxiomFrame frame{&m_impl->registry, nullptr, plugin_detail::hostApi(), dt};
+    for (auto& [name, module] : m_impl->modules) module->api->update(module->instance, &frame);
+}
+
+void PluginManager::update(Scene& scene, double dt) {
+    pollChanges();
+    AxiomFrame frame{&m_impl->registry, &scene, plugin_detail::hostApi(), dt};
+    for (auto& [name, module] : m_impl->modules) module->api->update(module->instance, &frame);
+}
+
+void PluginManager::setAutoReload(const std::string& name, bool enabled) {
+    auto it = m_impl->modules.find(name);
+    if (it == m_impl->modules.end()) return;
+    auto& module = *it->second;
+    module.autoReload = enabled;
+    module.accepted = stamp(module.source);
+    module.pending.reset();
+}
+
+void PluginManager::pollChanges() {
+    std::vector<std::string> changed;
+    for (auto& [name, module] : m_impl->modules) {
+        if (!module->autoReload) continue;
+        auto current = stamp(module->source);
+        if (!current || current == module->accepted) {
+            module->pending.reset();
+        } else if (current == module->pending) {
+            if (std::chrono::steady_clock::now() - module->pendingSince >= std::chrono::milliseconds(200)) {
+                module->accepted = current;
+                changed.push_back(name);
+            }
+        } else {
+            module->pending = current;
+            module->pendingSince = std::chrono::steady_clock::now();
+        }
+    }
+    for (const auto& name : changed) {
+        auto path = m_impl->modules.at(name)->source;
+        std::string error;
+        if (!reload(name, path, error)) m_impl->errors.push_back(name + ": " + error);
+    }
+}
+
+std::vector<std::string> PluginManager::takeErrors() {
+    return std::exchange(m_impl->errors, {});
 }
 
 bool PluginManager::saveState(const std::string& name, std::vector<std::byte>& state, std::string& error) const {

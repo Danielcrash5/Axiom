@@ -9,6 +9,11 @@
 // #include "axiom/renderer/Renderer2D.h"
 
 namespace axiom {
+    Entity Scene::findEntity(flecs::entity_t id) {
+        if (!id || !ecs_is_alive(m_world.c_ptr(), id)) return {};
+        return Entity(flecs::entity(m_world, id), this);
+    }
+
     Entity Scene::createEntity(const std::string &name) {
         // Bewusst anonyme flecs-Entity (kein flecs-eigener Name) - die
         // "Namensverwaltung" laeuft weiterhin komplett ueber TagComponent,
@@ -27,8 +32,8 @@ namespace axiom {
 
     std::vector<std::shared_ptr<Entity>> Scene::getAllEntities() {
         std::vector<std::shared_ptr<Entity>> entities;
-        auto query = m_world.query<TransformComponent>();
-        query.each([&](flecs::entity e, TransformComponent &) {
+        auto query = m_world.query<IDComponent>();
+        query.each([&](flecs::entity e, IDComponent &) {
             entities.push_back(std::make_shared<Entity>(e, this));
         });
         return entities;

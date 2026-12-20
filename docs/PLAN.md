@@ -40,7 +40,7 @@ Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheide
 - `SharedTable` und `SharedTableRegistry` als eigenständige Bibliothek vorsehen.
 - Actor, Future und Scheduler nach der Reflection-Integration entwickeln, sobald Bedarf besteht.
 - Die Skript-Komponente für Luau und C++ ist vorhanden. Siehe [Scripting](Scripting.md).
-- Die C++-Plugin-Basis lädt Module und erhält Zustand beim manuellen Neuladen. Typ-IDs und doppelte Namen werden geprüft. ECS-Zugriff und reflektierte Felder für Gameplay-Plugins stehen noch aus. Siehe [Plugins](Plugins.md).
+- Die C++-Plugin-Basis unterstützt ECS-Zugriff, reflektierte Felder und automatisches Neuladen mit Zustandserhaltung. Schema-Migration und Luau-Bindings für Plugin-Typen stehen noch aus. Siehe [Plugins](Plugins.md).
 - Callbacks pro Plugin-Instanz beziehungsweise Luau-State markieren und vor dem Entladen entfernen. Referenzen auf DLL-Objekte über Handles oder IDs verwalten.
 
 ### Editor und Gameplay

@@ -8,6 +8,7 @@
 #include <vector>
 
 namespace axiom {
+class Scene;
 
 // Owns loaded modules and their instances. Use on the engine thread.
 class PluginManager {
@@ -21,6 +22,10 @@ public:
     bool reload(const std::string& name, const std::filesystem::path& library, std::string& error);
     bool unload(const std::string& name);
     void update(double dt);
+    void update(Scene& scene, double dt);
+    void setAutoReload(const std::string& name, bool enabled);
+    void pollChanges();
+    std::vector<std::string> takeErrors();
     bool saveState(const std::string& name, std::vector<std::byte>& state, std::string& error) const;
 
 private:

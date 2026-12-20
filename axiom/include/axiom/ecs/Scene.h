@@ -40,6 +40,7 @@ namespace axiom {
          * @return The result of the operation.
          */
         Entity createEntity(const std::string &name = {});
+        Entity findEntity(flecs::entity_t id);
 
         /**
          * @brief Destroys entity and releases its resources.
