@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <string>
+#include <filesystem>
 
 namespace {
 struct CountingScript : axiom::NativeScript {
@@ -35,12 +36,16 @@ TEST(Scripting, NativeLifecycleAndReplacement) {
 }
 
 TEST(Scripting, LuauLifecycleAndFailureIsolation) {
+    struct MountCleanup {
+        ~MountCleanup() { axiom::VFS::unmount("script_test"); }
+    } cleanup;
+    ASSERT_TRUE(axiom::VFS::mount("script_test", std::filesystem::path(AXIOM_TEST_SCRIPT_PATH).parent_path().string()));
     axiom::Scene scene;
     auto entity = scene.createEntity();
-    auto path = std::filesystem::path(AXIOM_TEST_SCRIPT_PATH).parent_path() / "lifecycle_test.luau";
+    const std::string path = "script_test://lifecycle_test.luau";
     entity.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau(path));
     auto invalid = scene.createEntity();
-    invalid.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau(path / "missing.luau"));
+    invalid.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau("script_test://missing.luau"));
     axiom::ScriptSystem system;
     system.update(scene, 0.25);
     EXPECT_EQ(entity.getComponent<axiom::TransformComponent>().Translation, glm::vec3(11, 0.25f, 0));

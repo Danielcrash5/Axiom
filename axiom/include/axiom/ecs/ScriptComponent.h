@@ -1,9 +1,9 @@
 #pragma once
 
 #include <axiom/ecs/Entity.h>
-#include <filesystem>
 #include <functional>
 #include <memory>
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -25,7 +25,7 @@ private:
 };
 
 struct ScriptDefinition {
-    std::filesystem::path file;
+    std::string file;
     std::function<std::unique_ptr<NativeScript>()> factory;
 };
 
@@ -33,7 +33,7 @@ struct ScriptDefinition {
 struct ScriptComponent {
     std::shared_ptr<const ScriptDefinition> definition;
 
-    static ScriptComponent Luau(std::filesystem::path file) {
+    static ScriptComponent Luau(std::string file) {
         return {std::make_shared<ScriptDefinition>(ScriptDefinition{std::move(file), {}})};
     }
 

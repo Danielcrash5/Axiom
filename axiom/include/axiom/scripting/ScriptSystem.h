@@ -1,6 +1,7 @@
 #pragma once
 
 #include <axiom/ecs/ISystem.h>
+#include <axiom/assets/VFS.h>
 #include <axiom/ecs/ScriptComponent.h>
 #include <axiom/scripting/ScriptContext.h>
 #include <lunaris/function.h>
@@ -122,7 +123,10 @@ private:
             lunaris::TypeDeclarations declarations;
             scripting::RegisterEngineBindings(state, declarations);
             scripting::SetScriptContext(state, declarations, scene, instance.entity);
-            auto result = state.scriptFile(instance.definition->file);
+            std::string source;
+            if (!VFS::readTextFile(instance.definition->file, source))
+                throw std::runtime_error("Cannot read script from VFS: " + instance.definition->file);
+            auto result = state.script(source, instance.definition->file);
             if (result.size() != 1) throw std::runtime_error("Script must return a function or lifecycle table");
             if (result.type(0) == lunaris::Type::function) {
                 instance.update.emplace(result.get<lunaris::Function>(0));

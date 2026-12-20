@@ -48,12 +48,14 @@ namespace testbed {
 		 * @brief Updates selected entity.
 		 * @param entity The entity used by this operation.
 		 */
-		void updateSelectedEntity(const std::shared_ptr<axiom::Entity>& entity) {
+		void updateSelectedEntity(const std::shared_ptr<axiom::Entity>& entity, std::weak_ptr<void> sceneLifetime) {
 			m_selectedEntity = entity;
+			m_sceneLifetime = std::move(sceneLifetime);
 		}
 
 	private:
 		/** @brief Stores the selected entity. */
 		std::shared_ptr<axiom::Entity> m_selectedEntity;
+		std::weak_ptr<void> m_sceneLifetime;
 	};
 }

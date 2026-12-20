@@ -14,7 +14,6 @@
 #include <cmath>
 #include <axiom/renderer/passes/QuadRenderPass.h>
 #include <axiom/scripting/ScriptSystem.h>
-#include <filesystem>
 #include <optional>
 #include <string>
 
@@ -55,7 +54,11 @@ class Testbed : public axiom::Application {
         getInputSystem().registerContext(cameraContext);
         getInputSystem().pushContext("Camera");
 
-        axiom::VFS::mountPath("game://", AXIOM_GAME_ASSET_PATH);
+        axiom::VFS::unmount("game");
+        if (!axiom::VFS::mountPath("game://", AXIOM_GAME_ASSET_PATH)) {
+            AXIOM_ERROR("Testbed: game mount could not be initialized");
+            return;
+        }
 
         auto& renderer = getRenderer();
         const auto format = renderer.surfaceFormat(
@@ -85,11 +88,12 @@ class Testbed : public axiom::Application {
         buildControllerScene(scene);
         setupScriptDemo(scene);
 
-        /*std::shared_ptr<testbed::InspectorPanel> inspectorPanel =
-        std::make_shared<testbed::InspectorPanel>();
+        std::shared_ptr<testbed::InspectorPanel> inspectorPanel =
+            std::make_shared<testbed::InspectorPanel>();
 
-        AddImGuiPanel(std::make_shared<testbed::SceneHierarchyPanel>(m_Scenes,
-        inspectorPanel)); AddImGuiPanel(inspectorPanel);*/
+        addImGuiPanel(std::make_shared<testbed::SceneHierarchyPanel>(
+            m_Scenes, inspectorPanel));
+        addImGuiPanel(inspectorPanel);
     }
 
     /**
@@ -108,8 +112,8 @@ class Testbed : public axiom::Application {
     void setupScriptDemo(axiom::Scene& scene) {
         auto marker = createQuad(scene, "Luau marker", {0.0f, -65.0f, 0.3f},
                                  {8.0f, 8.0f}, {0.18f, 0.95f, 0.62f, 1.0f});
-        const auto path = std::filesystem::path(AXIOM_GAME_ASSET_PATH) / "scripts" / "reflection_demo.luau";
-        marker.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau(path));
+        marker.addComponent<axiom::ScriptComponent>(
+            axiom::ScriptComponent::Luau("game://scripts/reflection_demo.luau"));
     }
 
     /**

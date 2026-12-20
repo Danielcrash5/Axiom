@@ -38,10 +38,15 @@ update.
 
 ```cpp
 entity.addComponent<axiom::ScriptComponent>(
-    axiom::ScriptComponent::Luau("assets/scripts/player.luau"));
+    axiom::ScriptComponent::Luau("game://scripts/player.luau"));
 // For a class derived from axiom::NativeScript:
 // axiom::ScriptComponent::Native<PlayerScript>()
 ```
+
+Luau paths must be qualified with a mounted VFS name. The script system reads
+the source through `VFS::readTextFile` and uses the virtual path in diagnostics.
+Mount the directory before the first update, for example with
+`VFS::mountPath("game", physicalAssetDirectory)`.
 
 Luau files return a function accepting delta time, or a table with optional
 `onCreate()`, `onUpdate(dt)` and `onDestroy()` callbacks. Each component

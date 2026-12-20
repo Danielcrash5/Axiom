@@ -57,7 +57,8 @@ void drawReflectedComponent(axiom::Entity& entity, const char* name) {
 }
 
 void InspectorPanel::onImGuiRender() {
-    if (!m_selectedEntity) return;
+    if (!m_selectedEntity || m_sceneLifetime.expired() ||
+        !static_cast<flecs::entity>(*m_selectedEntity).is_alive()) return;
     auto& entity = *m_selectedEntity;
     if (entity.hasComponent<axiom::TagComponent>()) {
         auto& tag = entity.getComponent<axiom::TagComponent>();

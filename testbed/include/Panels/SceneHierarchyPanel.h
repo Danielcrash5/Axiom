@@ -34,6 +34,7 @@ namespace testbed {
 		std::vector<std::unique_ptr<axiom::Scene>>& m_scenes;
 		/** @brief Stores the selected entity. */
 		std::shared_ptr<axiom::Entity> m_selectedEntity;
+		std::weak_ptr<void> m_selectionLifetime;
 		/** @brief Stores the inspector panel. */
 		std::shared_ptr<InspectorPanel> m_inspectorPanel;
 	};
