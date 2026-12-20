@@ -7,11 +7,11 @@ Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheide
 1. **Reflection vorbereiten.** Die Grundlage für öffentliche, annotierte Member, Memberzeiger, Basisklassen und die Typ-Registry ist vorhanden. Transform, Quad, Kreis und Kamera sind registrierbar. Siehe [Reflection](Reflection.md).
 2. **Lunaris 1.0 einbinden.** Die Bibliothek ist eingebunden. Siehe [Scripting](Scripting.md).
 3. **Reflection mit Lunaris verbinden.** Komponentenfelder und Typdeklarationen werden erzeugt. Die Testbed-Demo bearbeitet eine ECS-Komponente aus Luau.
-4. **Editor weiterentwickeln.** Für Tool-Scripting einen eigenen Luau-State vorsehen.
+4. **Editor weiterentwickeln.** Der Testbed-Inspector nutzt `InspectorVisible`, `DisplayName` und `Range`. Als Nächstes eine wiederverwendbare Skript-Komponente für Luau und C++ entwickeln. Für Tool-Scripting einen eigenen Luau-State vorsehen.
 
 ### Reflection
 
-- Ein Attributsystem über Annotationen ausarbeiten. Annotationen enthalten keine Zeiger, Text wird als `char[N]` als Wert gespeichert.
+- Das Attributsystem mit `ScriptVisible`, `InspectorVisible`, `DisplayName` und `Range` ist vorhanden. Weitere Attribute bei konkretem Bedarf ergänzen.
 - Eine Laufzeit-Registry für die zur Compile-Zeit erzeugten Typbeschreibungen entwickeln. Typen beim Laden einer DLL registrieren und vor dem Entladen entfernen. Keine STL-Container über DLL-Grenzen reichen.
 - Die Nutzung für Plugins und Mods berücksichtigen. Falls die Sprach-Reflection nicht ausreicht, eine Builder-API nach dem Vorbild von RTTR prüfen.
 

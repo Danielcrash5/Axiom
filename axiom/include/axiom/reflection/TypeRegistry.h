@@ -1,5 +1,7 @@
 #pragma once
 
+#include <axiom/reflection/Annotations.h>
+
 #include <algorithm>
 #include <cstdint>
 #include <string>
@@ -30,6 +32,7 @@ struct MemberDescription {
     std::string type;
     std::string declaringType;
     MemberKind kind;
+    std::optional<Range> range;
 };
 
 struct TypeDescription {

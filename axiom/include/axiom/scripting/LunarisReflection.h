@@ -46,7 +46,7 @@ void BindReflectedType(lunaris::State& state, lunaris::TypeDeclarations& declara
     declarations.userType<Handle>(name);
     builder.template constructor<>();
     declarations.constructor<Handle>();
-    reflection::VisitExposedConstants<T>([&]<typename Declaring, auto Pointer>(std::string_view memberName,
+    reflection::VisitExposedConstants<T, reflection::Visibility::Script>([&]<typename Declaring, auto Pointer>(std::string_view memberName,
                                                                             reflection::DisplayName) {
         using PointerType = decltype(Pointer);
         if constexpr (std::is_member_object_pointer_v<PointerType>) {

@@ -54,17 +54,20 @@ namespace axiom {
     /** @brief Stores the data for the transform component component. */
     struct TransformComponent {
         /** @brief Stores the translation. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
         glm::vec3 Translation{0.0f, 0.0f, 0.0f};
         // Quaternion statt Euler: keine Gimbal-Lock-Probleme bei Komposition/
         // Interpolation (Physik, Animation, Gizmo). Editierbare Euler-Winkel
         // fuers Inspector-UI sind ein reiner Darstellungs-Cache dort, nicht
         // Teil dieser Komponente - siehe TODO in InspectorPanel.cpp.
         /** @brief Stores the rotation. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
         glm::quat Rotation{1.0f, 0.0f, 0.0f, 0.0f}; // (w,x,y,z) Identitaet
         /** @brief Stores the scale. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
         glm::vec3 Scale{1.0f, 1.0f, 1.0f};
 
         /**
@@ -92,7 +95,8 @@ namespace axiom {
     /** @brief Stores the data for the quad renderer component component. */
     struct QuadRendererComponent {
         /** @brief Stores the color. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
         glm::vec4 Color{1.0f};
 
         /**
@@ -129,10 +133,13 @@ namespace axiom {
     /** @brief Stores the data for the circle renderer component component. */
     struct CircleRendererComponent {
         /** @brief Stores the color. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
         glm::vec4 Color{1.0f, 1.0f, 1.0f, 1.0f};
         /** @brief Stores the thickness. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
+        [[=reflection::Range{0.0, 100.0}]]
         float Thickness = 1.0f;
 
         /**
@@ -151,16 +158,26 @@ namespace axiom {
     /** @brief Stores the data for the camera component component. */
     struct CameraComponent {
         /** @brief Stores the primary. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
         bool Primary = false;
         /** @brief Stores the orthographic size. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
+        [[=reflection::DisplayName{"Orthographic Size"}]]
+        [[=reflection::Range{0.0, 1000.0}]]
         float OrthographicSize = 180.0f;
         /** @brief Stores the near clip. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
+        [[=reflection::DisplayName{"Near Clip"}]]
+        [[=reflection::Range{-1000.0, 1000.0}]]
         float NearClip = -1.0f;
         /** @brief Stores the far clip. */
-        [[=reflection::Expose{}]]
+        [[=reflection::ScriptVisible{}]]
+        [[=reflection::InspectorVisible{}]]
+        [[=reflection::DisplayName{"Far Clip"}]]
+        [[=reflection::Range{-1000.0, 1000.0}]]
         float FarClip = 1.0f;
 
         /**

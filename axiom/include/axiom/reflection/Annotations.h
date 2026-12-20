@@ -1,11 +1,26 @@
 #pragma once
 
 #include <cstddef>
+#include <limits>
+#include <optional>
 #include <string_view>
 
 namespace axiom::reflection {
 
 struct Expose {};
+struct ScriptVisible {};
+struct InspectorVisible {};
+
+struct Range {
+    double min;
+    double max;
+
+    consteval Range(double minimum, double maximum) : min(minimum), max(maximum) {
+        constexpr auto limit = std::numeric_limits<double>::max();
+        if (!(minimum >= -limit && maximum <= limit && minimum < maximum))
+            throw "Range requires finite, increasing bounds";
+    }
+};
 
 // Store text by value so annotations never contain pointers.
 struct DisplayName {

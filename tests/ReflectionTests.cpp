@@ -11,8 +11,39 @@ namespace {
 
 using axiom::reflection::Expose;
 using axiom::reflection::DisplayName;
+using axiom::reflection::ScriptVisible;
+using axiom::reflection::InspectorVisible;
+using axiom::reflection::Range;
 
 struct OtherAnnotation {};
+
+struct VisibilityExample {
+    [[=ScriptVisible{}]] int scriptOnly = 1;
+    [[=InspectorVisible{}]] [[=Range{0, 10}]] float inspectorOnly = 2;
+    [[=ScriptVisible{}]] [[=InspectorVisible{}]] [[=DisplayName{"Shared"}]] float shared = 3;
+    int hidden = 4;
+};
+
+TEST(Reflection, SeparatesVisibilityAndCopiesRange) {
+    using namespace axiom::reflection;
+    std::vector<std::string> scriptNames;
+    VisitExposedConstants<VisibilityExample, Visibility::Script>(
+        [&]<typename, auto>(std::string_view name, DisplayName) { scriptNames.emplace_back(name); });
+    EXPECT_EQ(scriptNames, (std::vector<std::string>{"scriptOnly", "shared"}));
+    std::vector<std::string> inspectorNames;
+    VisitExposedConstants<VisibilityExample, Visibility::Inspector>(
+        [&]<typename, auto>(std::string_view name, DisplayName, std::optional<Range>) {
+            inspectorNames.emplace_back(name);
+        });
+    EXPECT_EQ(inspectorNames, (std::vector<std::string>{"inspectorOnly", "shared"}));
+    const auto description = Describe<VisibilityExample>("Test::VisibilityExample", "Test");
+    ASSERT_EQ(description.members.size(), 3u);
+    ASSERT_TRUE(description.members[1].range.has_value());
+    EXPECT_DOUBLE_EQ(description.members[1].range->min, 0);
+    EXPECT_DOUBLE_EQ(description.members[1].range->max, 10);
+    EXPECT_FALSE(description.members[0].range.has_value());
+    EXPECT_EQ(description.members[2].displayName, "Shared");
+}
 
 struct Base {
     [[=Expose{}]] int health = 10;
@@ -124,10 +155,10 @@ TEST(Reflection, RegistersEngineComponents) {
 
 TEST(Reflection, VisitsRealTransformMembers) {
     axiom::TransformComponent transform;
-    axiom::reflection::VisitExposed<axiom::TransformComponent>(
-        [&]<typename Declaring>(std::string_view name, auto pointer, DisplayName) {
-            if constexpr (std::is_same_v<decltype(pointer), glm::vec3 Declaring::*>) {
-                if (name == "Translation") transform.*pointer = glm::vec3(3.0f, 4.0f, 5.0f);
+    axiom::reflection::VisitExposedConstants<axiom::TransformComponent, axiom::reflection::Visibility::Inspector>(
+        [&]<typename Declaring, auto Pointer>(std::string_view name, DisplayName) {
+            if constexpr (std::is_same_v<decltype(Pointer), glm::vec3 Declaring::*>) {
+                if (name == "Translation") transform.*Pointer = glm::vec3(3.0f, 4.0f, 5.0f);
             }
         });
     EXPECT_EQ(transform.Translation, glm::vec3(3.0f, 4.0f, 5.0f));
