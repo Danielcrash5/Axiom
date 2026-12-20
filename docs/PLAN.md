@@ -54,7 +54,7 @@ Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheide
 ### Netzwerk und Benutzeroberfläche
 
 - Eine Client/Server-Architektur mit Asio, Entitätssynchronisierung und Basis-Replikation planen. UPnP-Unterstützung ist ebenfalls vorgesehen.
-- Spiel-HUD und Menüs mit RmlUI ergänzen.
+- Ein eigenes UI-System für Spiel-HUD und Menüs entwickeln.
 - Einen 2D-Multiplayer-Dungeon-Crawler mit Koop-Gameplay, Gegner-KI und Leveln entwickeln.
 
 ### Rendering und 3D
