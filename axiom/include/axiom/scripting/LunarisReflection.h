@@ -9,8 +9,7 @@
 
 namespace axiom::scripting {
 
-// Copies of this handle refer to the same component. The component remains
-// alive for as long as a script retains a handle.
+// Copies share a resolver. ECS handles resolve the component on each access.
 template <typename T>
 class ComponentHandle {
 public:

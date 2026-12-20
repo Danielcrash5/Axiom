@@ -13,7 +13,7 @@
 #include <array>
 #include <cmath>
 #include <axiom/renderer/passes/QuadRenderPass.h>
-#include <axiom/scripting/EngineBindings.h>
+#include <axiom/scripting/ScriptContext.h>
 #include <lunaris/function.h>
 #include <filesystem>
 #include <optional>
@@ -111,12 +111,11 @@ class Testbed : public axiom::Application {
     void setupScriptDemo(axiom::Scene& scene) {
         auto marker = createQuad(scene, "Luau marker", {0.0f, -65.0f, 0.3f},
                                  {8.0f, 8.0f}, {0.18f, 0.95f, 0.62f, 1.0f});
-        auto handle = axiom::scripting::MakeComponentHandle<axiom::TransformComponent>(scene, marker);
         m_scriptState = std::make_unique<lunaris::State>();
         m_scriptState->openLibraries(lunaris::Library::base, lunaris::Library::math);
         lunaris::TypeDeclarations declarations;
         axiom::scripting::RegisterEngineBindings(*m_scriptState, declarations);
-        m_scriptState->setFunction("getScriptTransform", [handle] { return handle; });
+        axiom::scripting::SetScriptContext(*m_scriptState, declarations, scene, marker);
         const auto path = std::filesystem::path(AXIOM_GAME_ASSET_PATH) / "scripts" / "reflection_demo.luau";
         auto result = m_scriptState->safeScriptFile(path);
         if (!result || result->size() != 1) {

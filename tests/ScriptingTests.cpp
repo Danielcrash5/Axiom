@@ -1,4 +1,4 @@
-#include <axiom/scripting/EngineBindings.h>
+#include <axiom/scripting/ScriptContext.h>
 #include <lunaris/function.h>
 #include <gtest/gtest.h>
 #include <memory>
@@ -9,30 +9,28 @@ TEST(Scripting, ReflectedComponentsCanBeEditedFromLuau) {
     lunaris::TypeDeclarations declarations;
     axiom::scripting::RegisterEngineBindings(state, declarations);
 
-    auto transform = std::make_shared<axiom::TransformComponent>();
-    auto circle = std::make_shared<axiom::CircleRendererComponent>();
-    state.setFunction("getTransform", [transform] {
-        return axiom::scripting::ComponentHandle<axiom::TransformComponent>(transform);
-    });
-    state.setFunction("getCircle", [circle] {
-        return axiom::scripting::ComponentHandle<axiom::CircleRendererComponent>(circle);
-    });
+    axiom::Scene scene;
+    auto entity = scene.createEntity();
+    entity.addComponent<axiom::CircleRendererComponent>();
+    axiom::scripting::SetScriptContext(state, declarations, scene, entity);
 
     const auto result = state.script(R"(
-        local transform = getTransform()
+        local transform = script.entity:getComponent(TransformComponent)
         transform.Translation = Vec3.new(3, 4, 5)
         transform.Scale = Vec3.new(2, 2, 1)
-        local circle = getCircle()
+        local circle = script.entity:getComponent(CircleRendererComponent)
         circle.Thickness = 0.5
         circle.Color = Vec4.new(0, 1, 0, 1)
         return transform.Translation.x, circle.Thickness
     )");
     EXPECT_FLOAT_EQ(result.get<float>(0), 3.0f);
     EXPECT_FLOAT_EQ(result.get<float>(1), 0.5f);
-    EXPECT_EQ(transform->Translation, glm::vec3(3, 4, 5));
-    EXPECT_EQ(transform->Scale, glm::vec3(2, 2, 1));
-    EXPECT_EQ(circle->Color, glm::vec4(0, 1, 0, 1));
-    EXPECT_FLOAT_EQ(circle->Thickness, 0.5f);
+    EXPECT_EQ(entity.getComponent<axiom::TransformComponent>().Translation, glm::vec3(3, 4, 5));
+    EXPECT_EQ(entity.getComponent<axiom::TransformComponent>().Scale, glm::vec3(2, 2, 1));
+    EXPECT_EQ(entity.getComponent<axiom::CircleRendererComponent>().Color, glm::vec4(0, 1, 0, 1));
+    EXPECT_FLOAT_EQ(entity.getComponent<axiom::CircleRendererComponent>().Thickness, 0.5f);
+    EXPECT_FALSE(state.safeScript("return script.entity:getComponent({})").has_value());
+    EXPECT_FALSE(state.safeScript("return script.entity:getComponent(CameraComponent)").has_value());
 
     const std::string source = declarations.render();
     EXPECT_NE(source.find("TransformComponent"), std::string::npos);
@@ -46,10 +44,8 @@ TEST(Scripting, HandlesResolveEcsComponentsAfterStorageMoves) {
     lunaris::State state;
     lunaris::TypeDeclarations declarations;
     axiom::scripting::RegisterEngineBindings(state, declarations);
-    state.setFunction("getTransform", [scene, entity] {
-        return axiom::scripting::MakeComponentHandle<axiom::TransformComponent>(*scene, entity);
-    });
-    (void)state.script("saved = getTransform()");
+    axiom::scripting::SetScriptContext(state, declarations, *scene, entity);
+    (void)state.script(R"(saved = script.entity:getComponent(TransformComponent))");
 
     // Adding a component moves the entity to another Flecs table.
     entity.addComponent<axiom::QuadRendererComponent>();
@@ -65,12 +61,11 @@ TEST(Scripting, HandlesResolveEcsComponentsAfterStorageMoves) {
 TEST(Scripting, HandlesRejectDestroyedScenes) {
     auto scene = std::make_unique<axiom::Scene>();
     auto entity = scene->createEntity();
-    auto handle = axiom::scripting::MakeComponentHandle<axiom::TransformComponent>(*scene, entity);
     lunaris::State state;
     lunaris::TypeDeclarations declarations;
     axiom::scripting::RegisterEngineBindings(state, declarations);
-    state.setFunction("getTransform", [handle] { return handle; });
-    (void)state.script("saved = getTransform()");
+    axiom::scripting::SetScriptContext(state, declarations, *scene, entity);
+    (void)state.script(R"(saved = script.entity:getComponent(TransformComponent))");
     scene.reset();
     EXPECT_FALSE(state.safeScript("return saved.Translation").has_value());
 }
@@ -78,12 +73,11 @@ TEST(Scripting, HandlesRejectDestroyedScenes) {
 TEST(Scripting, TestbedScriptUpdatesEntity) {
     axiom::Scene scene;
     auto entity = scene.createEntity("Marker");
-    auto handle = axiom::scripting::MakeComponentHandle<axiom::TransformComponent>(scene, entity);
     lunaris::State state;
     state.openLibraries(lunaris::Library::base, lunaris::Library::math);
     lunaris::TypeDeclarations declarations;
     axiom::scripting::RegisterEngineBindings(state, declarations);
-    state.setFunction("getScriptTransform", [handle] { return handle; });
+    axiom::scripting::SetScriptContext(state, declarations, scene, entity);
     auto result = state.safeScriptFile(AXIOM_TEST_SCRIPT_PATH);
     ASSERT_TRUE(result.has_value());
     ASSERT_EQ(result->size(), 1u);

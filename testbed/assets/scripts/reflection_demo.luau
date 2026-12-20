@@ -1,4 +1,4 @@
-local transform = getScriptTransform()
+local transform = script.entity:getComponent(TransformComponent)
 local elapsed = 0
 
 return function(dt: number)

@@ -3,8 +3,12 @@
 #include <axiom/ecs/Components.h>
 #include <axiom/ecs/Entity.h>
 #include <axiom/scripting/LunarisReflection.h>
+#include <tuple>
 
 namespace axiom::scripting {
+
+using EngineComponentTypes = std::tuple<TransformComponent, QuadRendererComponent,
+                                        CircleRendererComponent, CameraComponent>;
 
 // Resolve on each access because Flecs may move component storage. Handles
 // become invalid when the scene is destroyed.
@@ -48,10 +52,9 @@ inline void RegisterEngineBindings(lunaris::State& state, lunaris::TypeDeclarati
     BindProperty(quat, declarations, "z", &glm::quat::z);
     BindProperty(quat, declarations, "w", &glm::quat::w);
 
-    BindReflectedType<TransformComponent>(state, declarations, "TransformComponent");
-    BindReflectedType<QuadRendererComponent>(state, declarations, "QuadRendererComponent");
-    BindReflectedType<CircleRendererComponent>(state, declarations, "CircleRendererComponent");
-    BindReflectedType<CameraComponent>(state, declarations, "CameraComponent");
+    [&]<typename... T>(std::tuple<T...>*) {
+        (BindReflectedType<T>(state, declarations, reflection::TypeName<T>()), ...);
+    }(static_cast<EngineComponentTypes*>(nullptr));
 }
 
 } // namespace axiom::scripting
