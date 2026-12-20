@@ -36,6 +36,8 @@ TEST(Plugins, ReloadPreservesStateAndFailuresKeepOldModule) {
     EXPECT_EQ(value(), 2);
     EXPECT_FALSE(plugins.reload("Counter", COUNTER_V4, error));
     EXPECT_EQ(value(), 2);
+    EXPECT_FALSE(plugins.reload("Counter", COUNTER_V6, error));
+    EXPECT_EQ(value(), 2);
     ASSERT_TRUE(plugins.reload("Counter", COUNTER_V2, error)) << error;
     EXPECT_EQ(value(), 2);
     plugins.update(scene, 0.1);
@@ -43,6 +45,18 @@ TEST(Plugins, ReloadPreservesStateAndFailuresKeepOldModule) {
     EXPECT_EQ(value(), 4);
     EXPECT_TRUE(plugins.unload("Counter"));
     EXPECT_EQ(registry.Find(axiom::reflection::MakeTypeId("Counter::Counter")), nullptr);
+}
+
+TEST(Plugins, EditorModulesRequireEditorHost) {
+    axiom::reflection::TypeRegistry registry;
+    std::string error;
+    {
+        axiom::PluginManager runtime(registry);
+        EXPECT_FALSE(runtime.load(COUNTER_V5, error));
+        EXPECT_FALSE(runtime.load(COUNTER_V6, error));
+    }
+    axiom::PluginManager editor(registry, true);
+    EXPECT_TRUE(editor.load(COUNTER_V5, error)) << error;
 }
 
 TEST(Plugins, WatchesLibraryAndKeepsLastWorkingVersion) {

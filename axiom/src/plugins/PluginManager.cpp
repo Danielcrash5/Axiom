@@ -37,10 +37,13 @@ struct Module {
     std::string name;
     std::vector<reflection::TypeDescription> types;
     bool autoReload = false;
+    bool started = false;
+    bool failed = false;
     std::optional<FileStamp> accepted, pending;
     std::chrono::steady_clock::time_point pendingSince{};
 
     ~Module() {
+        if (started) api->stop(instance);
         if (instance) api->destroy(instance);
         if (library) SDL_UnloadObject(library);
         std::error_code ignored;
@@ -71,9 +74,11 @@ std::unique_ptr<Module> openModule(const std::filesystem::path& path, std::strin
     if (!entry) { error = SDL_GetError(); return {}; }
     module->api = entry(AXIOM_PLUGIN_ABI_VERSION);
     const auto* api = module->api;
-    if (!api || api->abiVersion != AXIOM_PLUGIN_ABI_VERSION || !api->name || !*api->name ||
+    if (!api || api->abiVersion != AXIOM_PLUGIN_ABI_VERSION || api->structSize < sizeof(AxiomPluginApi) ||
+        !api->name || !*api->name ||
         std::string_view(api->name) == "Axiom" ||
-        !api->create || !api->destroy || !api->update || !api->saveState || !api->loadState ||
+        (api->kind != AXIOM_MODULE_RUNTIME && api->kind != AXIOM_MODULE_EDITOR) ||
+        !api->create || !api->destroy || !api->start || !api->stop || !api->update || !api->saveState || !api->loadState ||
         (api->typeCount && !api->types)) {
         error = "Invalid plugin API or ABI version";
         return {};
@@ -125,8 +130,9 @@ bool snapshot(const Module& module, std::vector<std::byte>& state, std::string& 
 }
 
 struct PluginManager::Impl {
-    explicit Impl(reflection::TypeRegistry& registry) : registry(registry) {}
+    explicit Impl(reflection::TypeRegistry& registry, bool editorHost) : registry(registry), editorHost(editorHost) {}
     reflection::TypeRegistry& registry;
+    bool editorHost;
     std::unordered_map<std::string, std::unique_ptr<Module>> modules;
     std::vector<std::string> errors;
 
@@ -144,6 +150,27 @@ struct PluginManager::Impl {
     void registerTypes(const Module& module) {
         for (const auto& type : module.types) registry.Register(type);
     }
+    bool accepts(const Module& module, std::string& error) const {
+        if (!editorHost && module.api->kind == AXIOM_MODULE_EDITOR) {
+            error = "Editor module cannot be loaded by a runtime host";
+            return false;
+        }
+        return true;
+    }
+    static bool start(Module& module, std::string& error) {
+        if (!module.api->start(module.instance)) { error = "Plugin startup failed"; return false; }
+        module.started = true;
+        return true;
+    }
+    void update(const AxiomFrame& frame) {
+        for (auto& [name, module] : modules) {
+            if (module->failed) continue;
+            if (!module->api->update(module->instance, &frame)) {
+                module->failed = true;
+                errors.push_back(name + ": update failed");
+            }
+        }
+    }
     static bool sameSchema(const Module& a, const Module& b) {
         if (a.types.size() != b.types.size()) return false;
         for (const auto& type : a.types) {
@@ -160,7 +187,8 @@ struct PluginManager::Impl {
     }
 };
 
-PluginManager::PluginManager(reflection::TypeRegistry& registry) : m_impl(std::make_unique<Impl>(registry)) {}
+PluginManager::PluginManager(reflection::TypeRegistry& registry, bool editorHost)
+    : m_impl(std::make_unique<Impl>(registry, editorHost)) {}
 PluginManager::~PluginManager() {
     while (!m_impl->modules.empty()) unload(m_impl->modules.begin()->first);
 }
@@ -169,10 +197,12 @@ bool PluginManager::load(const std::filesystem::path& library, std::string& erro
     error.clear();
     auto module = openModule(library, error);
     if (!module) return false;
+    if (!m_impl->accepts(*module, error)) return false;
     if (m_impl->modules.contains(module->name)) { error = "Plugin already loaded"; return false; }
     if (!m_impl->validateTypes(*module, false, error)) return false;
     module->instance = module->api->create();
     if (!module->instance) { error = "Plugin creation failed"; return false; }
+    if (!Impl::start(*module, error)) return false;
     m_impl->registerTypes(*module);
     const auto name = module->name;
     m_impl->modules.emplace(name, std::move(module));
@@ -187,7 +217,9 @@ bool PluginManager::reload(const std::string& name, const std::filesystem::path&
     if (!snapshot(*it->second, state, error)) return false;
     auto replacement = openModule(library, error);
     if (!replacement) return false;
+    if (!m_impl->accepts(*replacement, error)) return false;
     if (replacement->name != name) { error = "Plugin name changed"; return false; }
+    if (replacement->api->kind != it->second->api->kind) { error = "Plugin kind changed"; return false; }
     if (!Impl::sameSchema(*it->second, *replacement)) {
         error = "Plugin component schema changed; migrate component data before reloading";
         return false;
@@ -198,6 +230,7 @@ bool PluginManager::reload(const std::string& name, const std::filesystem::path&
         error = "Plugin could not restore state";
         return false;
     }
+    if (!Impl::start(*replacement, error)) return false;
     m_impl->registry.RemoveModule(it->second->registryName());
     m_impl->registerTypes(*replacement);
     replacement->autoReload = it->second->autoReload;
@@ -216,13 +249,13 @@ bool PluginManager::unload(const std::string& name) {
 void PluginManager::update(double dt) {
     pollChanges();
     AxiomFrame frame{&m_impl->registry, nullptr, plugin_detail::hostApi(), dt};
-    for (auto& [name, module] : m_impl->modules) module->api->update(module->instance, &frame);
+    m_impl->update(frame);
 }
 
 void PluginManager::update(Scene& scene, double dt) {
     pollChanges();
     AxiomFrame frame{&m_impl->registry, &scene, plugin_detail::hostApi(), dt};
-    for (auto& [name, module] : m_impl->modules) module->api->update(module->instance, &frame);
+    m_impl->update(frame);
 }
 
 void PluginManager::setAutoReload(const std::string& name, bool enabled) {

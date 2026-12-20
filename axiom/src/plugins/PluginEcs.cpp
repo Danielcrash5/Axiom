@@ -200,7 +200,8 @@ int writeField(const AxiomFrame* f, uint64_t e, uint64_t t, const char* n, const
 }
 
 const AxiomHostApi* hostApi() {
-    static const AxiomHostApi api{eachEntity, hasComponent, addComponent, removeComponent, readField, writeField};
+    static const AxiomHostApi api{AXIOM_PLUGIN_ABI_VERSION, sizeof(AxiomHostApi),
+        eachEntity, hasComponent, addComponent, removeComponent, readField, writeField};
     return &api;
 }
 

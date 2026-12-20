@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define AXIOM_PLUGIN_ABI_VERSION 2u
+#define AXIOM_PLUGIN_ABI_VERSION 3u
 #if defined(_WIN32)
 #define AXIOM_PLUGIN_EXPORT __declspec(dllexport)
 #else
@@ -46,8 +46,13 @@ typedef struct AxiomType {
 } AxiomType;
 
 typedef struct AxiomFrame AxiomFrame;
+typedef enum AxiomModuleKind {
+    AXIOM_MODULE_RUNTIME = 1, AXIOM_MODULE_EDITOR = 2
+} AxiomModuleKind;
 typedef void (*AxiomEntityVisitor)(void* user, uint64_t entity);
 typedef struct AxiomHostApi {
+    uint32_t abiVersion;
+    size_t structSize;
     void (*eachEntity)(const AxiomFrame*, AxiomEntityVisitor, void* user);
     int (*hasComponent)(const AxiomFrame*, uint64_t entity, uint64_t type);
     int (*addComponent)(const AxiomFrame*, uint64_t entity, uint64_t type);
@@ -67,12 +72,16 @@ struct AxiomFrame {
 // All callbacks must return normally. Storage is owned by the allocating side.
 typedef struct AxiomPluginApi {
     uint32_t abiVersion;
+    size_t structSize;
     const char* name;
+    uint32_t kind;
     const AxiomType* types;
     size_t typeCount;
     void* (*create)(void);
     void (*destroy)(void* instance);
-    void (*update)(void* instance, const AxiomFrame* frame);
+    int (*start)(void* instance);
+    void (*stop)(void* instance);
+    int (*update)(void* instance, const AxiomFrame* frame);
     // A null buffer queries the required byte count. Return 0 on failure.
     int (*saveState)(void* instance, void* buffer, size_t* size);
     int (*loadState)(void* instance, const void* buffer, size_t size);

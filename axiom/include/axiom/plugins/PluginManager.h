@@ -1,6 +1,7 @@
 #pragma once
 
 #include <axiom/reflection/TypeRegistry.h>
+#include <axiom/plugins/PluginApi.h>
 #include <cstddef>
 #include <filesystem>
 #include <memory>
@@ -13,7 +14,7 @@ class Scene;
 // Owns loaded modules and their instances. Use on the engine thread.
 class PluginManager {
 public:
-    explicit PluginManager(reflection::TypeRegistry& registry);
+    explicit PluginManager(reflection::TypeRegistry& registry, bool editorHost = false);
     ~PluginManager();
     PluginManager(const PluginManager&) = delete;
     PluginManager& operator=(const PluginManager&) = delete;

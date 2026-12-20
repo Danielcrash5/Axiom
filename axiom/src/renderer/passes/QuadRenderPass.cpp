@@ -114,12 +114,6 @@ rhi::RHIResult<void> QuadRenderPass::initialize(
             {.semantic = "COLOR", .location = 1,
              .format = rhi::VertexFormat::float32x4,
              .offset = offsetof(QuadVertex, color)},
-            {.semantic = "TEXCOORD0", .location = 2,
-             .format = rhi::VertexFormat::float32x2,
-             .offset = offsetof(QuadVertex, local)},
-            {.semantic = "TEXCOORD1", .location = 3,
-             .format = rhi::VertexFormat::float32,
-             .offset = offsetof(QuadVertex, thickness)},
         },
     };
 
@@ -152,6 +146,10 @@ rhi::RHIResult<void> QuadRenderPass::initialize(
         return std::unexpected(pipeline.error());
     }
     m_pipeline = *pipeline;
+    vertexLayout.attributes.push_back({.semantic = "TEXCOORD0", .location = 2,
+        .format = rhi::VertexFormat::float32x2, .offset = offsetof(QuadVertex, local)});
+    vertexLayout.attributes.push_back({.semantic = "TEXCOORD1", .location = 3,
+        .format = rhi::VertexFormat::float32, .offset = offsetof(QuadVertex, thickness)});
     auto circleId = renderer.shaderRegistry().compileFromSource(
         "engine://shaders/Renderer2D/Circle.slang", std::move(vertexLayout));
     if (!circleId) return std::unexpected(circleId.error());

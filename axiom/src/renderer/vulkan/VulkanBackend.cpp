@@ -261,23 +261,6 @@ namespace axiom::renderer::rhi::vulkan {
             const char *vuid = data->pMessageIdName ? data->pMessageIdName
                                                      : "<keine ID>";
 
-            // Bekannte, harmlose Race in ImGuis eigenem
-            // imgui_impl_vulkan.cpp (nicht unser Code): bei sehr schnellem
-            // Resize/Move eines ausgedockten ImGui-Fensters (Docking +
-            // Multi-Viewport + Dynamic Rendering) kann waehrend des
-            // Swapchain-Rebuilds kurz ein Bild transitioniert werden, das
-            // fuer DIESEN Rebuild-Zyklus noch nicht (neu) acquired wurde.
-            // Optisch nichts sichtbar kaputt, verschwindet sobald die
-            // Drag-Geste endet - siehe Verlauf zu diesem Bug. Bewusst nur
-            // nach TRACE geloggt statt komplett verschluckt, damit ein
-            // ECHTES Acquire-Problem (z.B. im HAUPTfenster-Pfad,
-            // VulkanBackend::acquireNextImage/present) weiterhin als ERROR
-            // auffaellt.
-            if (std::strcmp(vuid, "UNASSIGNED-non-acquired-swapchain-image-used") == 0) {
-                AXIOM_TRACE("[Vulkan][{}] {}", vuid, data->pMessage);
-                return VK_FALSE;
-            }
-
             if (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
                 AXIOM_ERROR("[Vulkan][{}] {}", vuid, data->pMessage);
             } else if (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) {
@@ -432,6 +415,12 @@ namespace axiom::renderer::rhi::vulkan {
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
         enable13.dynamicRendering = VK_TRUE;
         enable13.synchronization2 = VK_TRUE;
+        VkPhysicalDeviceVulkan13Features supported13{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
+        VkPhysicalDeviceFeatures2 supported{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &supported13};
+        vkGetPhysicalDeviceFeatures2(chosen, &supported);
+        enable13.shaderDemoteToHelperInvocation = supported13.shaderDemoteToHelperInvocation;
 
         VkPhysicalDeviceVulkan12Features enable12{
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,

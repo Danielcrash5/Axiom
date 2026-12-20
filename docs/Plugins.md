@@ -15,11 +15,35 @@ plugins.update(scene, dt);
 plugins.reload("Gameplay", "plugins/gameplay.dll", error);
 ```
 
-Include `axiom/plugins/PluginApi.h` in the module and export the C function
-`AxiomGetPluginApi(uint32_t hostVersion)`. Return a pointer to a static
-`AxiomPluginApi` when the version matches. The module supplies creation,
-destruction, update and state serialization callbacks. Callbacks must return
-normally and must not transfer ownership of C++ objects across the boundary.
+## C++ module SDK
+
+```cpp
+#include <axiom/plugins/Module.h>
+
+class Gameplay : public axiom::plugins::Module {
+public:
+    bool onStart() { return true; }
+    void onUpdate(const AxiomFrame& frame) { /* use frame.host */ }
+    void onStop() {}
+};
+
+extern "C" AXIOM_PLUGIN_EXPORT const AxiomPluginApi* AxiomGetPluginApi(uint32_t version) {
+    static const auto api = axiom::plugins::makeModuleApi<Gameplay>("Gameplay", AXIOM_MODULE_RUNTIME);
+    return version == AXIOM_PLUGIN_ABI_VERSION ? &api : nullptr;
+}
+```
+
+The SDK supplies default lifecycle and empty-state methods. Override
+`saveState` and `loadState` for persistent state. Startup returns false on
+failure. A failed update disables that instance until reload. Runtime hosts
+reject editor modules. Pass `true` to the manager constructor to allow both.
+The C ABI remains available in `PluginApi.h`. Callbacks must return normally
+and ownership of C++ objects stays inside the allocating module.
+
+The version 3 ABI requires rebuilding version 2 plugins. The design takes
+inspiration from [Godot GDExtension](https://docs.godotengine.org/en/stable/classes/class_gdextension.html)
+and [Unreal modules](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-modules)
+for a versioned boundary and explicit module lifecycle.
 Type names use the form `PluginName::TypeName`. Declare fields using
 `AxiomField` and `AxiomValueType` in the API's type descriptors. The host
 copies these descriptions into the reflection registry. `AxiomTypeId` computes

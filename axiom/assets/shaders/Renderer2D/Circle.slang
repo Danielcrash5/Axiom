@@ -32,6 +32,5 @@ float4 fragmentMain(VertexOutput input) : SV_Target {
         float inner = 1.0 - thickness;
         alpha *= smoothstep(inner - edge, inner, distance);
     }
-    if (alpha <= 0.001) discard;
     return float4(input.color.rgb, input.color.a * alpha);
 }
