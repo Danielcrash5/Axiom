@@ -2,19 +2,19 @@
 
 Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheidet den nächsten Arbeitsabschnitt von längerfristigen Vorhaben. Die Reihenfolge und der Umfang der späteren Vorhaben bleiben zur weiteren Abstimmung offen.
 
-Für den Weg zu einem spielbaren Ergebnis siehe [Spiel-Roadmap](GameRoadmap.md).
+Die priorisierte Planung für die gesamte Engine steht in der [Engine-Roadmap](EngineRoadmap.md). Der [Spielplan](GameRoadmap.md) beschreibt ergänzend den Gameplay-Test.
 
 ## Nächste Schritte
 
-1. **Reflection vorbereiten.** Die Grundlage für öffentliche, annotierte Member, Memberzeiger, Basisklassen und die Typ-Registry ist vorhanden. Transform, Quad, Kreis und Kamera sind registrierbar. Siehe [Reflection](Reflection.md).
-2. **Lunaris 1.0 einbinden.** Die Bibliothek ist eingebunden. Siehe [Scripting](Scripting.md).
-3. **Reflection mit Lunaris verbinden.** Komponentenfelder und Typdeklarationen werden erzeugt. Die Testbed-Demo bearbeitet eine ECS-Komponente aus Luau.
-4. **Editor weiterentwickeln.** Der Testbed-Inspector nutzt `InspectorVisible`, `DisplayName` und `Range`. Die wiederverwendbare Skript-Komponente für Luau und C++ ist vorhanden. Für Tool-Scripting einen eigenen Luau-State vorsehen.
+1. **Grundlagen absichern.** ECS, Rendering, Reflection und Skriptintegration mit automatisierten Tests und einem reproduzierbaren Testbed prüfen.
+2. **Szenen und Editor fertigstellen.** UUIDs, Speichern und Laden, Prefabs sowie Play/Stop und Undo/Redo vervollständigen.
+3. **Spielbetrieb ausbauen.** 2D-Physik, Sprites, Audio und Laufzeit-UI integrieren. Den Sammelmodus schrittweise zu einem kleinen Spiel ausbauen.
+4. **Auslieferung ermöglichen.** Ein eigenständiges Spiel mit gepackten Assets bauen. Anschließend die weiteren Engine-Ziele nach Bedarf angehen.
 
 ### Reflection
 
 - Das Attributsystem mit `ScriptVisible`, `InspectorVisible`, `DisplayName` und `Range` ist vorhanden. Weitere Attribute bei konkretem Bedarf ergänzen.
-- Eine Laufzeit-Registry für die zur Compile-Zeit erzeugten Typbeschreibungen entwickeln. Typen beim Laden einer DLL registrieren und vor dem Entladen entfernen. Keine STL-Container über DLL-Grenzen reichen.
+- Die vorhandene Laufzeit-Registry bei Modulwechseln prüfen. Typen beim Laden registrieren und vor dem Entladen entfernen. Keine STL-Container über DLL-Grenzen reichen.
 - Die Nutzung für Plugins und Mods berücksichtigen. Falls die Sprach-Reflection nicht ausreicht, eine Builder-API nach dem Vorbild von RTTR prüfen.
 
 ## Prefabs
