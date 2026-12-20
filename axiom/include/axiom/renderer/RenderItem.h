@@ -13,12 +13,16 @@
 
 namespace axiom::renderer {
 
+enum class RenderPrimitive { quad, circle, line, mesh };
+
 // Wird aus ECS-Components gebaut und roh (unsortiert) an den Renderer
 // uebergeben (siehe Design-Doc Abschnitt 8/10). Sortierung/Batching sind
 // Renderer-Sache, nicht ECS-Sache - RenderSubmissionSystem-Ableitungen
 // fuellen nur die Felder hier, mehr nicht.
 /** @brief Stores the data for the render item. */
 struct RenderItem {
+    RenderPrimitive primitive = RenderPrimitive::quad;
+    float thickness = 1.0f;
     /** @brief Stores the layer. */
     RenderLayerMask layer = 0;
     /** @brief Stores the z index. */

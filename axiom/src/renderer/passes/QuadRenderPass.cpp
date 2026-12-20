@@ -165,33 +165,64 @@ void QuadRenderPass::execute(rendergraph::RenderContext& ctx,
 
     const auto items = ctx.items();
     std::vector<QuadVertex> vertices;
+    struct DrawRange {
+        rhi::PipelineHandle pipeline;
+        rhi::BindGroupHandle group;
+        size_t first;
+        size_t count;
+    };
+    std::vector<DrawRange> ranges;
     vertices.reserve(items.size() * kUnitQuad.size());
     const View *view = ctx.currentView();
     const glm::mat4 viewProjection =
         view ? view->projectionMatrix * view->viewMatrix : glm::mat4(1.0f);
 
+    auto appendVertex = [&](const RenderItem& item, const glm::mat4& transform,
+                            const glm::vec3& position) {
+        const glm::vec4 clip = transform * glm::vec4(position, 1.0f);
+        if (std::abs(clip.w) <= 1.0e-6f) return false;
+        const glm::vec3 ndc = glm::vec3(clip) / clip.w;
+        vertices.push_back({{ndc.x, ndc.y, ndc.z, 1.0f},
+                            {item.color.r, item.color.g, item.color.b, item.color.a}});
+        return true;
+    };
+
     for (const RenderItem &item : items) {
         const glm::mat4 transform = viewProjection * item.transform;
-        std::array<QuadVertex, kUnitQuad.size()> quadVertices{};
-        bool validQuad = true;
-        for (size_t i = 0; i < kUnitQuad.size(); ++i) {
-            const glm::vec4 clipPosition =
-                transform * glm::vec4(kUnitQuad[i], 1.0f);
-            if (std::abs(clipPosition.w) <= 1.0e-6f) {
-                validQuad = false;
-                break;
+        const size_t start = vertices.size();
+        bool valid = true;
+        if (item.primitive == RenderPrimitive::quad || item.primitive == RenderPrimitive::line) {
+            for (const auto& position : kUnitQuad) {
+                if (!appendVertex(item, transform, position)) { valid = false; break; }
             }
-
-            const glm::vec3 ndc =
-                glm::vec3(clipPosition) / clipPosition.w;
-            quadVertices[i] = {
-                {ndc.x, ndc.y, ndc.z, 1.0f},
-                {item.color.r, item.color.g, item.color.b, item.color.a},
-            };
+        } else if (item.primitive == RenderPrimitive::circle && item.thickness > 0.0f) {
+            constexpr int segments = 48;
+            constexpr float tau = 6.28318530718f;
+            const float inner = 0.5f * (1.0f - std::clamp(item.thickness, 0.0f, 1.0f));
+            for (int i = 0; i < segments && valid; ++i) {
+                const float a = tau * static_cast<float>(i) / segments;
+                const float b = tau * static_cast<float>(i + 1) / segments;
+                const glm::vec3 directionA{std::cos(a), std::sin(a), 0.0f};
+                const glm::vec3 directionB{std::cos(b), std::sin(b), 0.0f};
+                const std::array<glm::vec3, 6> ring{{
+                    directionA * inner, directionA * 0.5f, directionB * 0.5f,
+                    directionB * 0.5f, directionB * inner, directionA * inner}};
+                for (const auto& position : ring) {
+                    if (!appendVertex(item, transform, position)) { valid = false; break; }
+                }
+            }
         }
-        if (validQuad) {
-            vertices.insert(vertices.end(), quadVertices.begin(),
-                            quadVertices.end());
+        if (!valid) vertices.resize(start);
+        if (vertices.size() > start) {
+            const auto pipeline = item.material && item.material->isBuilt()
+                                      ? item.material->pipelineHandle() : m_pipeline;
+            const auto group = item.material && item.material->isBuilt()
+                                   ? item.material->bindGroupHandle() : rhi::BindGroupHandle{};
+            if (!ranges.empty() && ranges.back().pipeline == pipeline && ranges.back().group == group) {
+                ranges.back().count += vertices.size() - start;
+            } else {
+                ranges.push_back({pipeline, group, start, vertices.size() - start});
+            }
         }
     }
 
@@ -219,9 +250,12 @@ void QuadRenderPass::execute(rendergraph::RenderContext& ctx,
 
     cmd.beginRendering(ctx.resolveTexture(m_target), std::nullopt, clear);
     if (!vertices.empty()) {
-        cmd.bindPipeline(m_pipeline);
         cmd.bindVertexBuffer(0, m_vertexBuffer);
-        cmd.draw(static_cast<uint32_t>(vertices.size()), 1, 0, 0);
+        for (const auto& range : ranges) {
+            cmd.bindPipeline(range.pipeline);
+            if (range.group.valid()) cmd.bindGroup(0, range.group);
+            cmd.draw(static_cast<uint32_t>(range.count), 1, static_cast<uint32_t>(range.first), 0);
+        }
     }
     cmd.endRendering();
 }

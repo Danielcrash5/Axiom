@@ -7,6 +7,7 @@
 #include "axiom/ecs/Entity.h"
 #include "axiom/ecs/Scene.h"
 #include "axiom/renderer/Renderer.h"
+#include <axiom/renderer/ecs/PrimitiveSubmissionSystems.h>
 
 #include <glm/gtc/matrix_inverse.hpp>
 
@@ -29,7 +30,6 @@ namespace axiom {
     }
 
     void Render2DSystem::render(Scene &scene, double alpha) {
-        (void)alpha;
         if (!m_renderer || m_viewId == renderer::kInvalidViewID) {
             return;
         }
@@ -63,18 +63,10 @@ namespace axiom {
         updatedView.projectionMatrix = camera.getProjection(aspectRatio);
         m_renderer->updateView(m_viewId, updatedView);
 
-        int32_t zIndex = 0;
-        auto quadView = scene.view<TransformComponent, QuadRendererComponent>();
-        quadView.each([&](flecs::entity, TransformComponent &transform,
-                          QuadRendererComponent &quad) {
-            renderer::RenderItem item;
-            item.layer = 1u;
-            item.zIndex = zIndex++;
-            item.depth = transform.Translation.z;
-            item.transform = transform.getTransform();
-            item.color = quad.Color;
-            m_renderer->submitItem(std::move(item));
-        });
+        renderer::QuadSubmissionSystem quads(*m_renderer, m_renderer->layerRegistry());
+        renderer::CircleSubmissionSystem circles(*m_renderer, m_renderer->layerRegistry());
+        quads.render(scene, alpha);
+        circles.render(scene, alpha);
     }
 
 } // namespace axiom

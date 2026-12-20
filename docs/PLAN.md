@@ -4,10 +4,10 @@ Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheide
 
 ## Nächste Schritte
 
-1. **Reflection vorbereiten.** Den im Testprojekt erprobten C++26-Reflection-Code (GCC 16.1, P2996 und P3394) in das Hauptprojekt übernehmen. Namen, Annotationen, selektive Freigabe von Membern und Funktionen, Memberzeiger, Basisklassen und Zugriffskontexte berücksichtigen.
-2. **Luau-Kernbibliothek entwickeln.** Einen von Axiom unabhängigen Wrapper für State, Table, Function, Userdata, Fehlerbehandlung, Compiler und Bytecode sowie Module erstellen.
-3. **Reflection mit Luau verbinden.** Bindings und `.d.luau`-Typdefinitionen aus den Typbeschreibungen erzeugen.
-4. **Editor weiterentwickeln.** Für Tool-Scripting einen eigenen Luau-State ohne Threading-Bibliothek vorsehen. Deshalb den Luau-Kern vor dem minimalen Editor bearbeiten.
+1. **Reflection vorbereiten.** Die Grundlage für öffentliche, annotierte Member, Memberzeiger, Basisklassen und die Typ-Registry ist vorhanden. Siehe [Reflection](Reflection.md).
+2. **Lunaris 1.0 einbinden.** Die Bibliothek übernimmt den Luau-Wrapper.
+3. **Reflection mit Lunaris verbinden.** Bindings und `.d.luau`-Typdefinitionen aus den Typbeschreibungen erzeugen.
+4. **Editor weiterentwickeln.** Für Tool-Scripting einen eigenen Luau-State vorsehen.
 
 ### Reflection
 

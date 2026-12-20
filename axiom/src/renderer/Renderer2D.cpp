@@ -68,6 +68,8 @@ void Renderer2D::pushItem(RenderItem item) {
 void Renderer2D::submitQuad(const glm::mat4& transform, const glm::vec4& color,
                             float tilingFactor) {
     RenderItem item;
+    item.primitive = RenderPrimitive::quad;
+    item.color = color;
     item.material = std::make_shared<Material>();
     item.material->shaderId = static_cast<ShaderID>(1);
     item.transform = transform;
@@ -85,7 +87,6 @@ void Renderer2D::submitQuad(const glm::mat4& transform, const glm::vec4& color,
     item.material->params["tilingFactor"] = ResourceBinding{};
     item.material->params["tilingFactor"].binding = 1;
     item.material->params["tilingFactor"].kind = ResourceBinding::Kind::direct;
-    (void)color;
     (void)tilingFactor;
     pushItem(item);
 }
@@ -93,6 +94,9 @@ void Renderer2D::submitQuad(const glm::mat4& transform, const glm::vec4& color,
 void Renderer2D::submitCircle(const glm::mat4& transform, float thickness,
                               const glm::vec4& color) {
     RenderItem item;
+    item.primitive = RenderPrimitive::circle;
+    item.thickness = thickness;
+    item.color = color;
     item.material = std::make_shared<Material>();
     item.material->shaderId = static_cast<ShaderID>(2);
     item.transform = transform;
@@ -100,8 +104,6 @@ void Renderer2D::submitCircle(const glm::mat4& transform, float thickness,
     item.indexBuffer = rhi::BufferHandle{4, 1};
     item.indexCount = 6;
     item.depth = 0.0f;
-    (void)thickness;
-    (void)color;
     pushItem(item);
 }
 
@@ -121,6 +123,8 @@ void Renderer2D::submitLine(const glm::vec3& start, const glm::vec3& end,
     }
 
     RenderItem item;
+    item.primitive = RenderPrimitive::line;
+    item.color = color;
     item.material = std::make_shared<Material>();
     item.material->shaderId = static_cast<ShaderID>(3);
     item.transform = transform;
@@ -128,7 +132,6 @@ void Renderer2D::submitLine(const glm::vec3& start, const glm::vec3& end,
     item.indexBuffer = rhi::BufferHandle{6, 1};
     item.indexCount = 2;
     item.depth = 0.0f;
-    (void)color;
     pushItem(item);
 }
 
@@ -163,7 +166,7 @@ void Renderer2D::drawCircle(const glm::vec2& position, float radius,
     glm::mat4 transform = glm::translate(glm::mat4(1.0f),
                                        glm::vec3(position, 0.0f)) *
                           glm::scale(glm::mat4(1.0f),
-                                    glm::vec3(radius, radius, 1.0f));
+                                    glm::vec3(radius * 2.0f, radius * 2.0f, 1.0f));
     submitCircle(transform, thickness, color);
 }
 

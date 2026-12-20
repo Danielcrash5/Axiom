@@ -44,12 +44,13 @@ public:
      * @brief Performs the render operation.
      * @param scene The scene used by this operation.
      */
-    void Render(axiom::Scene& scene, double /*alpha*/) override {
-        auto query = scene.View<axiom::TransformComponent, GeometryComponent>();
+    void render(axiom::Scene& scene, double /*alpha*/) override {
+        auto query = scene.view<axiom::TransformComponent, GeometryComponent>();
         query.each([&](flecs::entity entityHandle, axiom::TransformComponent& transform,
                         GeometryComponent& geometry) {
             RenderItem item;
-            item.transform = transform.GetTransform();
+            item.transform = transform.getTransform();
+            item.depth = transform.Translation.z;
 
             if (!buildItem(geometry, item)) {
                 return; // Ableitung signalisiert "nicht renderbar" (statt continue - Lambda-Body)
@@ -58,17 +59,21 @@ public:
             axiom::Entity entity(entityHandle, &scene);
 
             // --- Auto-Association: Material ---
-            if (entity.template HasComponent<MaterialComponent>()) {
-                item.material = entity.template GetComponent<MaterialComponent>().material;
+            if (entity.hasComponent<MaterialComponent>()) {
+                item.material = entity.getComponent<MaterialComponent>().material;
             } else {
                 item.material = defaultMaterialFor(geometry);
             }
 
             // --- Auto-Association: RenderLayer ---
-            if (entity.template HasComponent<RenderLayerComponent>()) {
-                item.layer = entity.template GetComponent<RenderLayerComponent>().mask;
+            if (entity.hasComponent<RenderLayerComponent>()) {
+                item.layer = entity.getComponent<RenderLayerComponent>().mask;
             } else {
                 item.layer = m_layerRegistry.maskFor(RenderLayerRegistry::kDefaultLayerName);
+            }
+
+            if (entity.hasComponent<RenderOrderComponent>()) {
+                item.zIndex = entity.getComponent<RenderOrderComponent>().zIndex;
             }
 
             m_renderer.submitItem(std::move(item));
@@ -94,7 +99,7 @@ protected:
      * @return The result of the operation.
      */
     [[nodiscard]] virtual std::shared_ptr<Material> defaultMaterialFor(
-        const GeometryComponent& geometry) const = 0;
+        const GeometryComponent& /*geometry*/) const { return {}; }
 
 private:
     /** @brief Stores the renderer. */

@@ -29,4 +29,9 @@ struct RenderLayerComponent {
     RenderLayerMask mask = 0;
 };
 
+// Optional order within the same depth and layer.
+struct RenderOrderComponent {
+    int32_t zIndex = 0;
+};
+
 } // namespace axiom::renderer

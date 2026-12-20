@@ -7,6 +7,7 @@
 #include <axiom/renderer/Renderer2D.h>
 #include <axiom/renderer/passes/ClearScreenPass.h>
 #include <axiom/renderer/passes/QuadRenderPass.h>
+#include <axiom/renderer/ecs/RenderComponents.h>
 #include <axiom/assets/VFS.h>
 #include <axiom/ecs/Entity.h>
 #include <axiom/ecs/Render2DSystem.h>
@@ -814,6 +815,9 @@ TEST(Renderer2DTest, SubmitsQuadCircleAndLinePrimitivesToRenderer) {
     EXPECT_EQ(renderer.itemPool()[0].indexCount, 6u);
     EXPECT_EQ(renderer.itemPool()[1].indexCount, 6u);
     EXPECT_EQ(renderer.itemPool()[2].indexCount, 2u);
+    EXPECT_EQ(renderer.itemPool()[1].primitive, RenderPrimitive::circle);
+    EXPECT_FLOAT_EQ(renderer.itemPool()[1].thickness, 0.75f);
+    EXPECT_EQ(renderer.itemPool()[2].primitive, RenderPrimitive::line);
     EXPECT_EQ(Renderer2D::queuedItemCount(), 0u);
 
     Renderer2D::setActiveRenderer(nullptr);
@@ -903,7 +907,7 @@ TEST(QuadRenderPassTest, CompilesShaderAndDrawsSceneQuad) {
     view.target.kind = RenderTargetKind::swapchain;
     view.target.surface = surface;
     view.viewport = Viewport{0, 0, 640, 480};
-    (void)renderer.registerView(view);
+    const ViewID viewId = renderer.registerView(view);
 
     RenderItem item;
     item.layer = 1u;
@@ -915,6 +919,18 @@ TEST(QuadRenderPassTest, CompilesShaderAndDrawsSceneQuad) {
     ASSERT_TRUE(renderer.renderFrame());
     ASSERT_EQ(backendProbe->drawVertexCounts.size(), 1u);
     EXPECT_EQ(backendProbe->drawVertexCounts[0], 6u);
+
+    axiom::Scene scene;
+    auto camera = scene.createEntity("Camera");
+    camera.addComponent<axiom::CameraComponent>(true);
+    auto circle = scene.createEntity("Circle");
+    circle.addComponent<axiom::CircleRendererComponent>(glm::vec4(0, 1, 0, 1), 0.5f);
+    axiom::Render2DSystem system(renderer, viewId);
+    renderer.beginFrame();
+    system.render(scene, 0.0);
+    ASSERT_TRUE(renderer.renderFrame());
+    ASSERT_EQ(backendProbe->drawVertexCounts.size(), 2u);
+    EXPECT_EQ(backendProbe->drawVertexCounts[1], 48u * 6u);
 }
 
 TEST(Render2DSystemTest, UpdatesCameraViewAndSubmitsQuadEntities) {
@@ -957,4 +973,46 @@ TEST(Render2DSystemTest, UpdatesCameraViewAndSubmitsQuadEntities) {
     EXPECT_FLOAT_EQ(updatedView->viewMatrix[3][0], -10.0f);
     EXPECT_FLOAT_EQ(updatedView->viewMatrix[3][1], -20.0f);
     EXPECT_NE(updatedView->projectionMatrix, glm::mat4(1.0f));
+}
+
+TEST(Render2DSystemTest, SubmitsComponentsWithMaterialLayerAndOrder) {
+    Renderer renderer;
+    const auto layer = renderer.layerRegistry().registerLayer("Gameplay");
+    ASSERT_TRUE(layer.has_value());
+    const RenderLayerMask mask = renderer.layerRegistry().maskFor("Gameplay");
+    View view;
+    view.viewport = Viewport{0, 0, 640, 480};
+    const ViewID viewId = renderer.registerView(view);
+    axiom::Render2DSystem system(renderer, viewId);
+    axiom::Scene scene;
+    auto camera = scene.createEntity("Camera");
+    camera.addComponent<axiom::CameraComponent>(true);
+    auto circle = scene.createEntity("Circle");
+    circle.getComponent<axiom::TransformComponent>().Translation.z = 3.0f;
+    circle.addComponent<axiom::CircleRendererComponent>(glm::vec4(0, 1, 0, 1), 0.25f);
+    auto material = std::make_shared<Material>();
+    circle.addComponent<MaterialComponent>().material = material;
+    circle.addComponent<RenderLayerComponent>().mask = mask;
+    circle.addComponent<RenderOrderComponent>().zIndex = 7;
+    auto invisible = scene.createEntity("Invisible");
+    invisible.addComponent<axiom::CircleRendererComponent>(glm::vec4(1), 0.0f);
+    auto quad = scene.createEntity("Quad");
+    quad.addComponent<axiom::QuadRendererComponent>(glm::vec4(1, 0, 0, 1));
+
+    system.render(scene, 0.0);
+    ASSERT_EQ(renderer.itemPool().size(), 2u);
+    const auto items = renderer.itemPool();
+    const auto it = std::find_if(items.begin(), items.end(), [](const auto& item) {
+        return item.primitive == RenderPrimitive::circle;
+    });
+    ASSERT_NE(it, items.end());
+    EXPECT_EQ(it->material, material);
+    EXPECT_EQ(it->layer, mask);
+    EXPECT_EQ(it->zIndex, 7);
+    EXPECT_FLOAT_EQ(it->depth, 3.0f);
+    EXPECT_FLOAT_EQ(it->thickness, 0.25f);
+    EXPECT_EQ(it->color, glm::vec4(0, 1, 0, 1));
+    renderer.beginFrame();
+    system.render(scene, 0.0);
+    EXPECT_EQ(renderer.itemPool().size(), 2u);
 }

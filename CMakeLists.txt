@@ -48,6 +48,11 @@ add_subdirectory(thirdparty/googletest EXCLUDE_FROM_ALL)
 
 
 # Engine Projects
+add_library(axiom_reflection INTERFACE)
+target_include_directories(axiom_reflection INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/axiom/include)
+target_compile_features(axiom_reflection INTERFACE cxx_std_26)
+target_compile_options(axiom_reflection INTERFACE $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-freflection>)
+
 add_subdirectory(axiom)
 
 enable_testing()
@@ -75,11 +80,15 @@ target_link_libraries(axiom_input_tests PRIVATE axiom_engine_test GTest::gtest_m
 axiom_copy_slang(axiom_input_tests)
 target_precompile_headers(axiom_input_tests PRIVATE axiom/include/axiom/pch.h)
 
+add_executable(axiom_reflection_tests tests/ReflectionTests.cpp)
+target_link_libraries(axiom_reflection_tests PRIVATE axiom_reflection GTest::gtest_main)
+
 include(GoogleTest)
 gtest_discover_tests(axiom_asset_serializer_tests)
 gtest_discover_tests(axiom_asset_manager_tests)
 gtest_discover_tests(axiom_renderer_tests)
 gtest_discover_tests(axiom_input_tests)
+gtest_discover_tests(axiom_reflection_tests)
 
 function(axiom_add_asset_pack pack_target output_dir pack_name input_dir)
     if(NOT IS_DIRECTORY "${input_dir}")

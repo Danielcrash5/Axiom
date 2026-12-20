@@ -74,7 +74,7 @@ public:
      */
     [[nodiscard]] RenderQueueDescriptor queueDescriptor() const override {
         return {.acceptedLayers = ~RenderLayerMask{0},
-                .sortMode = SortMode::none};
+                .sortMode = SortMode::frontToBack};
     }
 
 private:
