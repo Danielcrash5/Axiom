@@ -92,6 +92,18 @@ add_executable(axiom_reflection_tests tests/ReflectionTests.cpp)
 target_link_libraries(axiom_reflection_tests PRIVATE axiom_engine_test GTest::gtest_main)
 
 add_executable(axiom_scripting_tests tests/ScriptingTests.cpp)
+foreach(version IN ITEMS 1 2 3)
+    add_library(axiom_counter_v${version} MODULE tests/plugins/CounterPlugin.cpp)
+    target_include_directories(axiom_counter_v${version} PRIVATE axiom/include)
+    target_compile_definitions(axiom_counter_v${version} PRIVATE COUNTER_STEP=${version})
+endforeach()
+add_executable(axiom_plugin_tests tests/PluginTests.cpp)
+target_link_libraries(axiom_plugin_tests PRIVATE axiom_engine_test GTest::gtest_main)
+target_compile_definitions(axiom_plugin_tests PRIVATE
+    COUNTER_V1="$<TARGET_FILE:axiom_counter_v1>"
+    COUNTER_V2="$<TARGET_FILE:axiom_counter_v2>"
+    COUNTER_V3="$<TARGET_FILE:axiom_counter_v3>")
+add_dependencies(axiom_plugin_tests axiom_counter_v1 axiom_counter_v2 axiom_counter_v3)
 target_link_libraries(axiom_scripting_tests PRIVATE axiom_engine_test axiom_scripting GTest::gtest_main)
 target_compile_definitions(axiom_scripting_tests PRIVATE
     AXIOM_TEST_SCRIPT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/testbed/assets/scripts/reflection_demo.luau")
@@ -103,6 +115,7 @@ gtest_discover_tests(axiom_renderer_tests)
 gtest_discover_tests(axiom_input_tests)
 gtest_discover_tests(axiom_reflection_tests)
 gtest_discover_tests(axiom_scripting_tests)
+gtest_discover_tests(axiom_plugin_tests)
 
 function(axiom_add_asset_pack pack_target output_dir pack_name input_dir)
     if(NOT IS_DIRECTORY "${input_dir}")
