@@ -56,6 +56,7 @@ endif()
 # Thirdparty / Dependencies
 target_link_libraries(axiom_engine
     PUBLIC
+        axiom_reflection
         Vulkan::Vulkan
         axiom_slang
         SDL3::SDL3
@@ -107,6 +108,7 @@ endif()
 
 target_link_libraries(axiom_engine_test
     PUBLIC
+        axiom_reflection
         Vulkan::Vulkan
         axiom_slang
         SDL3::SDL3

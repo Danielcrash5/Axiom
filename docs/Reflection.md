@@ -1,9 +1,14 @@
 # Reflection
 
 The reflection target uses C++26 reflection and annotations. The current Windows
-toolchain is GCC 16.2 with `-freflection`. Link `axiom_reflection` to targets
-that include `axiom/reflection/Reflection.h` to receive the required compiler
-settings. Other targets can continue using C++23.
+toolchain is GCC 16.2 with `-freflection`. The engine exports the
+`axiom_reflection` target and its C++26 settings to consumers. Standalone
+targets can link `axiom_reflection` directly.
+
+`axiom/reflection/EngineTypes.h` provides `RegisterEngineTypes(registry)` for
+the transform, quad, circle and camera components. Registration is explicit.
+The engine component fields marked with `Expose` are available to visitors
+and descriptions. Call registration when initializing the host registry.
 
 ```cpp
 #include <axiom/reflection/Reflection.h>

@@ -975,6 +975,17 @@ TEST(Render2DSystemTest, UpdatesCameraViewAndSubmitsQuadEntities) {
     EXPECT_NE(updatedView->projectionMatrix, glm::mat4(1.0f));
 }
 
+TEST(Render2DSystemTest, CameraKeepsSceneDepthInsideVulkanClipRange) {
+    axiom::CameraComponent camera;
+    const glm::mat4 projection = camera.getProjection(16.0f / 9.0f);
+    // Testbed entities use several Z values for 2D ordering.
+    for (float z : {-0.5f, 0.0f, 0.2f, 0.3f, 0.5f}) {
+        const glm::vec4 clip = projection * glm::vec4(0.0f, 0.0f, z, 1.0f);
+        EXPECT_GE(clip.z, 0.0f);
+        EXPECT_LE(clip.z, clip.w);
+    }
+}
+
 TEST(Render2DSystemTest, SubmitsComponentsWithMaterialLayerAndOrder) {
     Renderer renderer;
     const auto layer = renderer.layerRegistry().registerLayer("Gameplay");

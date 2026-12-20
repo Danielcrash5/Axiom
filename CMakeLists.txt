@@ -81,7 +81,7 @@ axiom_copy_slang(axiom_input_tests)
 target_precompile_headers(axiom_input_tests PRIVATE axiom/include/axiom/pch.h)
 
 add_executable(axiom_reflection_tests tests/ReflectionTests.cpp)
-target_link_libraries(axiom_reflection_tests PRIVATE axiom_reflection GTest::gtest_main)
+target_link_libraries(axiom_reflection_tests PRIVATE axiom_engine_test GTest::gtest_main)
 
 include(GoogleTest)
 gtest_discover_tests(axiom_asset_serializer_tests)

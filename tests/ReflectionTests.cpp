@@ -1,4 +1,5 @@
 #include <axiom/reflection/Reflection.h>
+#include <axiom/reflection/EngineTypes.h>
 
 #include <gtest/gtest.h>
 
@@ -101,6 +102,36 @@ TEST(Reflection, StaticFunctionsAndInaccessibleBases) {
     const auto privateDescription = Describe<PrivateDerived>("Game::PrivateDerived", "Game");
     ASSERT_EQ(privateDescription.members.size(), 1u);
     EXPECT_EQ(privateDescription.members[0].name, "own");
+}
+
+TEST(Reflection, RegistersEngineComponents) {
+    using namespace axiom::reflection;
+    TypeRegistry registry;
+    ASSERT_TRUE(RegisterEngineTypes(registry));
+    EXPECT_FALSE(RegisterEngineTypes(registry));
+    const auto* transform = registry.Find(MakeTypeId("Axiom::TransformComponent"));
+    ASSERT_NE(transform, nullptr);
+    ASSERT_EQ(transform->members.size(), 3u);
+    EXPECT_EQ(transform->members[0].name, "Translation");
+    EXPECT_EQ(transform->members[1].name, "Rotation");
+    EXPECT_EQ(transform->members[2].name, "Scale");
+    EXPECT_NE(registry.Find(MakeTypeId("Axiom::QuadRendererComponent")), nullptr);
+    EXPECT_NE(registry.Find(MakeTypeId("Axiom::CircleRendererComponent")), nullptr);
+    EXPECT_NE(registry.Find(MakeTypeId("Axiom::CameraComponent")), nullptr);
+    registry.RemoveModule("Axiom");
+    EXPECT_EQ(registry.Find(MakeTypeId("Axiom::TransformComponent")), nullptr);
+}
+
+TEST(Reflection, VisitsRealTransformMembers) {
+    axiom::TransformComponent transform;
+    axiom::reflection::VisitExposed<axiom::TransformComponent>(
+        [&]<typename Declaring>(std::string_view name, auto pointer, DisplayName) {
+            if constexpr (std::is_same_v<decltype(pointer), glm::vec3 Declaring::*>) {
+                if (name == "Translation") transform.*pointer = glm::vec3(3.0f, 4.0f, 5.0f);
+            }
+        });
+    EXPECT_EQ(transform.Translation, glm::vec3(3.0f, 4.0f, 5.0f));
+    EXPECT_EQ(transform.Scale, glm::vec3(1.0f));
 }
 
 } // namespace

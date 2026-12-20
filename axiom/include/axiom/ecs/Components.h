@@ -6,10 +6,12 @@
 #pragma once
 
 #include "axiom/core/TaggedUUID.h"
+#include <axiom/reflection/Annotations.h>
 // #include "axiom/renderer/Sprite.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/ext/matrix_clip_space.hpp>
 #include <glm/gtc/quaternion.hpp>
 
 #include <string>
@@ -52,14 +54,17 @@ namespace axiom {
     /** @brief Stores the data for the transform component component. */
     struct TransformComponent {
         /** @brief Stores the translation. */
+        [[=reflection::Expose{}]]
         glm::vec3 Translation{0.0f, 0.0f, 0.0f};
         // Quaternion statt Euler: keine Gimbal-Lock-Probleme bei Komposition/
         // Interpolation (Physik, Animation, Gizmo). Editierbare Euler-Winkel
         // fuers Inspector-UI sind ein reiner Darstellungs-Cache dort, nicht
         // Teil dieser Komponente - siehe TODO in InspectorPanel.cpp.
         /** @brief Stores the rotation. */
+        [[=reflection::Expose{}]]
         glm::quat Rotation{1.0f, 0.0f, 0.0f, 0.0f}; // (w,x,y,z) Identitaet
         /** @brief Stores the scale. */
+        [[=reflection::Expose{}]]
         glm::vec3 Scale{1.0f, 1.0f, 1.0f};
 
         /**
@@ -87,6 +92,7 @@ namespace axiom {
     /** @brief Stores the data for the quad renderer component component. */
     struct QuadRendererComponent {
         /** @brief Stores the color. */
+        [[=reflection::Expose{}]]
         glm::vec4 Color{1.0f};
 
         /**
@@ -123,8 +129,10 @@ namespace axiom {
     /** @brief Stores the data for the circle renderer component component. */
     struct CircleRendererComponent {
         /** @brief Stores the color. */
+        [[=reflection::Expose{}]]
         glm::vec4 Color{1.0f, 1.0f, 1.0f, 1.0f};
         /** @brief Stores the thickness. */
+        [[=reflection::Expose{}]]
         float Thickness = 1.0f;
 
         /**
@@ -143,12 +151,16 @@ namespace axiom {
     /** @brief Stores the data for the camera component component. */
     struct CameraComponent {
         /** @brief Stores the primary. */
+        [[=reflection::Expose{}]]
         bool Primary = false;
         /** @brief Stores the orthographic size. */
+        [[=reflection::Expose{}]]
         float OrthographicSize = 180.0f;
         /** @brief Stores the near clip. */
+        [[=reflection::Expose{}]]
         float NearClip = -1.0f;
         /** @brief Stores the far clip. */
+        [[=reflection::Expose{}]]
         float FarClip = 1.0f;
 
         /**
@@ -169,8 +181,9 @@ namespace axiom {
         glm::mat4 getProjection(float aspectRatio) const {
             const float halfHeight = OrthographicSize * 0.5f;
             const float halfWidth = halfHeight * aspectRatio;
-            return glm::ortho(-halfWidth, halfWidth, -halfHeight, halfHeight,
-                              NearClip, FarClip);
+            // Vulkan uses a [0, 1] clip-space depth range.
+            return glm::orthoRH_ZO(-halfWidth, halfWidth, -halfHeight, halfHeight,
+                                   NearClip, FarClip);
         }
     };
 
