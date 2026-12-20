@@ -52,9 +52,10 @@ public:
      */
     explicit NullCommandList(std::vector<CmdEvent>* log = nullptr,
                              int* indexedDrawCalls = nullptr,
-                             std::vector<uint32_t>* drawVertexCounts = nullptr)
+                             std::vector<uint32_t>* drawVertexCounts = nullptr,
+                             std::vector<PipelineHandle>* pipelines = nullptr)
         : m_log(log), m_indexedDrawCalls(indexedDrawCalls),
-          m_drawVertexCounts(drawVertexCounts) {}
+          m_drawVertexCounts(drawVertexCounts), m_pipelines(pipelines) {}
 
     /**
      * @brief Copies a range of bytes between buffers.
@@ -81,7 +82,9 @@ public:
     /**
      * @brief Binds pipeline.
      */
-    void bindPipeline(PipelineHandle) override {}
+    void bindPipeline(PipelineHandle pipeline) override {
+        if (m_pipelines) m_pipelines->push_back(pipeline);
+    }
     /**
      * @brief Binds vertex buffer.
      */
@@ -139,6 +142,7 @@ private:
     int* m_indexedDrawCalls;
     /** @brief Stores the draw vertex counts. */
     std::vector<uint32_t>* m_drawVertexCounts;
+    std::vector<PipelineHandle>* m_pipelines;
 };
 
 /**
@@ -200,7 +204,7 @@ public:
      */
     std::unique_ptr<CommandList> createCommandList() override {
         return std::make_unique<NullCommandList>(&events, &indexedDrawCalls,
-                                                 &drawVertexCounts);
+                                                 &drawVertexCounts, &boundPipelines);
     }
 
     /**
@@ -376,6 +380,7 @@ public:
     int indexedDrawCalls = 0;
     /** @brief Stores the draw vertex counts. */
     std::vector<uint32_t> drawVertexCounts;
+    std::vector<PipelineHandle> boundPipelines;
     /** @brief Stores the events. */
     std::vector<CmdEvent> events; // von allen CommandLists dieses Backends
 
@@ -930,7 +935,9 @@ TEST(QuadRenderPassTest, CompilesShaderAndDrawsSceneQuad) {
     system.render(scene, 0.0);
     ASSERT_TRUE(renderer.renderFrame());
     ASSERT_EQ(backendProbe->drawVertexCounts.size(), 2u);
-    EXPECT_EQ(backendProbe->drawVertexCounts[1], 48u * 6u);
+    EXPECT_EQ(backendProbe->drawVertexCounts[1], 6u);
+    ASSERT_GE(backendProbe->boundPipelines.size(), 2u);
+    EXPECT_FALSE(backendProbe->boundPipelines.front() == backendProbe->boundPipelines.back());
 }
 
 TEST(Render2DSystemTest, UpdatesCameraViewAndSubmitsQuadEntities) {

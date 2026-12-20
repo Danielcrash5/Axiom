@@ -94,6 +94,7 @@ private:
     size_t m_vertexCapacity = 0;
     /** @brief Stores the pipeline. */
     rhi::PipelineHandle m_pipeline;
+    rhi::PipelineHandle m_circlePipeline;
     /** @brief Stores the target. */
     rendergraph::ResourceHandle m_target;
 };

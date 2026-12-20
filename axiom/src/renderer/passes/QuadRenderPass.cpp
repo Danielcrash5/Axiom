@@ -26,6 +26,8 @@ struct QuadVertex {
     float position[4];
     /** @brief Stores the color. */
     float color[4];
+    float local[2];
+    float thickness;
 };
 
 constexpr std::array<glm::vec3, 6> kUnitQuad{{
@@ -45,6 +47,9 @@ QuadRenderPass::~QuadRenderPass() {
     }
     if (m_pipeline.valid()) {
         m_backend->destroyPipeline(m_pipeline);
+    }
+    if (m_circlePipeline.valid()) {
+        m_backend->destroyPipeline(m_circlePipeline);
     }
     if (m_vertexBuffer.valid()) {
         m_backend->destroyBuffer(m_vertexBuffer);
@@ -109,12 +114,18 @@ rhi::RHIResult<void> QuadRenderPass::initialize(
             {.semantic = "COLOR", .location = 1,
              .format = rhi::VertexFormat::float32x4,
              .offset = offsetof(QuadVertex, color)},
+            {.semantic = "TEXCOORD0", .location = 2,
+             .format = rhi::VertexFormat::float32x2,
+             .offset = offsetof(QuadVertex, local)},
+            {.semantic = "TEXCOORD1", .location = 3,
+             .format = rhi::VertexFormat::float32,
+             .offset = offsetof(QuadVertex, thickness)},
         },
     };
 
     auto shaderId = renderer.shaderRegistry().compileFromSource(
         "engine://shaders/Renderer2D/Quad.slang",
-        std::move(vertexLayout));
+        vertexLayout);
     if (!shaderId) {
         return std::unexpected(shaderId.error());
     }
@@ -141,6 +152,15 @@ rhi::RHIResult<void> QuadRenderPass::initialize(
         return std::unexpected(pipeline.error());
     }
     m_pipeline = *pipeline;
+    auto circleId = renderer.shaderRegistry().compileFromSource(
+        "engine://shaders/Renderer2D/Circle.slang", std::move(vertexLayout));
+    if (!circleId) return std::unexpected(circleId.error());
+    const auto* circleShader = renderer.shaderRegistry().find(*circleId);
+    if (!circleShader) return std::unexpected(rhi::RHIError::invalidDescriptor);
+    pipelineDesc.shader = *circleShader;
+    auto circlePipeline = m_backend->createPipeline(pipelineDesc);
+    if (!circlePipeline) return std::unexpected(circlePipeline.error());
+    m_circlePipeline = *circlePipeline;
     return {};
 }
 
@@ -183,7 +203,8 @@ void QuadRenderPass::execute(rendergraph::RenderContext& ctx,
         if (std::abs(clip.w) <= 1.0e-6f) return false;
         const glm::vec3 ndc = glm::vec3(clip) / clip.w;
         vertices.push_back({{ndc.x, ndc.y, ndc.z, 1.0f},
-                            {item.color.r, item.color.g, item.color.b, item.color.a}});
+                            {item.color.r, item.color.g, item.color.b, item.color.a},
+                            {position.x * 2.0f, position.y * 2.0f}, item.thickness});
         return true;
     };
 
@@ -196,27 +217,16 @@ void QuadRenderPass::execute(rendergraph::RenderContext& ctx,
                 if (!appendVertex(item, transform, position)) { valid = false; break; }
             }
         } else if (item.primitive == RenderPrimitive::circle && item.thickness > 0.0f) {
-            constexpr int segments = 48;
-            constexpr float tau = 6.28318530718f;
-            const float inner = 0.5f * (1.0f - std::clamp(item.thickness, 0.0f, 1.0f));
-            for (int i = 0; i < segments && valid; ++i) {
-                const float a = tau * static_cast<float>(i) / segments;
-                const float b = tau * static_cast<float>(i + 1) / segments;
-                const glm::vec3 directionA{std::cos(a), std::sin(a), 0.0f};
-                const glm::vec3 directionB{std::cos(b), std::sin(b), 0.0f};
-                const std::array<glm::vec3, 6> ring{{
-                    directionA * inner, directionA * 0.5f, directionB * 0.5f,
-                    directionB * 0.5f, directionB * inner, directionA * inner}};
-                for (const auto& position : ring) {
-                    if (!appendVertex(item, transform, position)) { valid = false; break; }
-                }
+            for (const auto& position : kUnitQuad) {
+                if (!appendVertex(item, transform, position)) { valid = false; break; }
             }
         }
         if (!valid) vertices.resize(start);
         if (vertices.size() > start) {
-            const auto pipeline = item.material && item.material->isBuilt()
+            const auto pipeline = item.primitive == RenderPrimitive::circle ? m_circlePipeline
+                                    : item.material && item.material->isBuilt()
                                       ? item.material->pipelineHandle() : m_pipeline;
-            const auto group = item.material && item.material->isBuilt()
+            const auto group = item.primitive != RenderPrimitive::circle && item.material && item.material->isBuilt()
                                    ? item.material->bindGroupHandle() : rhi::BindGroupHandle{};
             if (!ranges.empty() && ranges.back().pipeline == pipeline && ranges.back().group == group) {
                 ranges.back().count += vertices.size() - start;
