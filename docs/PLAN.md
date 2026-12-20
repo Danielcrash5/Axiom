@@ -2,6 +2,8 @@
 
 Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheidet den nächsten Arbeitsabschnitt von längerfristigen Vorhaben. Die Reihenfolge und der Umfang der späteren Vorhaben bleiben zur weiteren Abstimmung offen.
 
+Für den Weg zu einem spielbaren Ergebnis siehe [Spiel-Roadmap](GameRoadmap.md).
+
 ## Nächste Schritte
 
 1. **Reflection vorbereiten.** Die Grundlage für öffentliche, annotierte Member, Memberzeiger, Basisklassen und die Typ-Registry ist vorhanden. Transform, Quad, Kreis und Kamera sind registrierbar. Siehe [Reflection](Reflection.md).

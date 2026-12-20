@@ -8,6 +8,7 @@
 
 #include "Panels/InspectorPanel.h"
 #include "Panels/SceneHierarchyPanel.h"
+#include "Gameplay/CollectGame.h"
 
 #include <algorithm>
 #include <array>
@@ -85,8 +86,14 @@ class Testbed : public axiom::Application {
             renderer, getMainViewId(), getWidth(), getHeigth());
         m_scriptSystem = registerSystem<axiom::ScriptSystem>();
         auto& scene = createScene();
-        buildControllerScene(scene);
-        setupScriptDemo(scene);
+        const auto& args = getCommandLineArgs();
+        m_collectMode = std::find(args.begin(), args.end(), "--collect-demo") != args.end();
+        if (m_collectMode) {
+            buildCollectGame(scene);
+        } else {
+            buildControllerScene(scene);
+            setupScriptDemo(scene);
+        }
 
         std::shared_ptr<testbed::InspectorPanel> inspectorPanel =
             std::make_shared<testbed::InspectorPanel>();
@@ -101,6 +108,10 @@ class Testbed : public axiom::Application {
      * @param dt The dt used by this operation.
      */
     void onUpdate(double dt) override {
+        if (m_collectMode) {
+            updateCollectGame(static_cast<float>(dt));
+            return;
+        }
         updateCamera(dt);
         updateControllerView();
         if (m_scriptSystem)
@@ -109,6 +120,37 @@ class Testbed : public axiom::Application {
     }
 
   private:
+    void buildCollectGame(axiom::Scene& scene) {
+        buildCamera(scene, m_mainCamera, true, 110.0f);
+        m_collectPlayer = createQuad(scene, "Player", {0, -30, 0.3f}, {5, 5}, {0.2f, 0.7f, 1, 1});
+        for (size_t i = 0; i < m_collectPickups.size(); ++i) {
+            const auto p = testbed::CollectGame::pickups[i];
+            m_collectPickups[i] = createCircle(scene, "Pickup " + std::to_string(i + 1),
+                {p.x, p.y, 0.2f}, 3, {1, 0.75f, 0.15f, 1});
+        }
+    }
+
+    void updateCollectGame(float dt) {
+        using axiom::Input;
+        if (Input::isKeyJustPressed(axiom::key::r)) m_collectGame.reset();
+        const glm::vec2 direction{
+            float(Input::isKeyPressed(axiom::key::d)) - float(Input::isKeyPressed(axiom::key::a)),
+            float(Input::isKeyPressed(axiom::key::w)) - float(Input::isKeyPressed(axiom::key::s))};
+        m_collectGame.update(direction, dt);
+        m_collectPlayer.getComponent<axiom::TransformComponent>().Translation =
+            {m_collectGame.player.x, m_collectGame.player.y, 0.3f};
+        m_collectPlayer.getComponent<axiom::QuadRendererComponent>().Color =
+            m_collectGame.won() ? glm::vec4(0.2f, 1, 0.4f, 1) : glm::vec4(0.2f, 0.7f, 1, 1);
+        for (size_t i = 0; i < m_collectPickups.size(); ++i)
+            m_collectPickups[i].getComponent<axiom::CircleRendererComponent>().Color =
+                {1, 0.75f, 0.15f, m_collectGame.collected[i] ? 0.0f : 1.0f};
+    }
+
+    bool m_collectMode = false;
+    testbed::CollectGame m_collectGame;
+    axiom::Entity m_collectPlayer;
+    std::array<axiom::Entity, testbed::CollectGame::pickups.size()> m_collectPickups;
+
     void setupScriptDemo(axiom::Scene& scene) {
         auto marker = createQuad(scene, "Luau marker", {0.0f, -65.0f, 0.3f},
                                  {8.0f, 8.0f}, {0.18f, 0.95f, 0.62f, 1.0f});
