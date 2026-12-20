@@ -1,6 +1,6 @@
 # Axiom – Arbeitsplan
 
-Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheidet den nächsten Arbeitsabschnitt von längerfristigen Vorhaben. Die Reihenfolge und der Umfang der späteren Vorhaben bleiben zur weiteren Abstimmung offen.
+Dieser Arbeitsplan sammelt Detailnotizen und geplante Erweiterungen. Einzelne Einträge stammen aus früheren Entwicklungsständen. Vor der Umsetzung den aktuellen Code und die Tests prüfen.
 
 Die priorisierte Planung für die gesamte Engine steht in der [Engine-Roadmap](EngineRoadmap.md). Der [Spielplan](GameRoadmap.md) beschreibt ergänzend den Gameplay-Test.
 

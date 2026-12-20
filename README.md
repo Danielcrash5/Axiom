@@ -55,6 +55,8 @@ Die automatisierten Tests mit CTest ausführen
 ## Dokumentation
 
 - [Arbeitsplan](docs/PLAN.md) für offene Aufgaben und die geplante Reihenfolge
+- [Engine-Roadmap](docs/EngineRoadmap.md) für Meilensteine und Abschlusskriterien
+- [Board-Vorlage](docs/BoardVorlage.md) für die tägliche Aufgabenplanung
 - [Rendererdesign](docs/RendererDesign.md) für Architektur und Entwurfsentscheidungen
 - [Input-System](docs/InputSystem.md) für Eingaben, Aktionen und Achsen
 - [Drittanbieterbibliotheken](thirdparty/VERSIONS.md) für Herkunft, Versionen und Aktualisierung
