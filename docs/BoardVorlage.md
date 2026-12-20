@@ -1,6 +1,14 @@
 # Axiom – Board-Vorlage
 
-Empfehlung ist ein GitHub Project für das Axiom-Repository. Issues und Pull Requests lassen sich direkt im Board verfolgen. Die [GitHub-Anleitung](https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/quickstart-for-projects) beschreibt die Einrichtung. Trello ist ebenfalls geeignet, wenn ein unabhängiges, einfaches Kartenboard bevorzugt wird. Links zu Issues und Commits dann auf den Karten pflegen.
+Für die Offline-Nutzung liegt das importierbare [Kanri-Board](kanri/Axiom-Engine.json) bereit. Es enthält 27 vorgeschlagene Karten aus der Engine-Roadmap. Die erste Karte steht unter Bereit, die übrigen im Backlog.
+
+## Import in Kanri
+
+1. Falls nötig [Kanri installieren](https://www.kanriapp.com/download/).
+2. In Kanri Import/Export öffnen und unter dem teilweisen Import den Import aus Kanri wählen.
+3. Die Datei `docs/kanri/Axiom-Engine.json` auswählen.
+
+Das Board wird als lokale Kopie importiert. Spätere Änderungen in Kanri werden nicht automatisch in diese Datei geschrieben. Für einen aktuellen Stand das einzelne Board aus Kanri exportieren und die Datei bei Bedarf im Repository ersetzen.
 
 ## Aufbau
 
