@@ -1,8 +1,56 @@
 #include <axiom/scripting/ScriptContext.h>
+#include <axiom/scripting/ScriptSystem.h>
 #include <lunaris/function.h>
 #include <gtest/gtest.h>
 #include <memory>
 #include <string>
+
+namespace {
+struct CountingScript : axiom::NativeScript {
+    static inline int creates = 0, updates = 0, destroys = 0;
+    void onCreate() override { ++creates; }
+    void onUpdate(double) override { ++updates; }
+    void onDestroy() override { ++destroys; }
+};
+}
+
+TEST(Scripting, NativeLifecycleAndReplacement) {
+    CountingScript::creates = CountingScript::updates = CountingScript::destroys = 0;
+    axiom::Scene scene;
+    auto entity = scene.createEntity();
+    entity.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Native<CountingScript>());
+    axiom::ScriptSystem system;
+    system.update(scene, 0.1);
+    system.update(scene, 0.1);
+    EXPECT_EQ(CountingScript::creates, 1);
+    EXPECT_EQ(CountingScript::updates, 2);
+    entity.getComponent<axiom::ScriptComponent>() = axiom::ScriptComponent::Native<CountingScript>();
+    system.update(scene, 0.1);
+    EXPECT_EQ(CountingScript::creates, 2);
+    EXPECT_EQ(CountingScript::destroys, 1);
+    entity.removeComponent<axiom::ScriptComponent>();
+    system.update(scene, 0.1);
+    EXPECT_EQ(CountingScript::destroys, 2);
+    EXPECT_TRUE(system.takeErrors().empty());
+}
+
+TEST(Scripting, LuauLifecycleAndFailureIsolation) {
+    axiom::Scene scene;
+    auto entity = scene.createEntity();
+    auto path = std::filesystem::path(AXIOM_TEST_SCRIPT_PATH).parent_path() / "lifecycle_test.luau";
+    entity.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau(path));
+    auto invalid = scene.createEntity();
+    invalid.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau(path / "missing.luau"));
+    axiom::ScriptSystem system;
+    system.update(scene, 0.25);
+    EXPECT_EQ(entity.getComponent<axiom::TransformComponent>().Translation, glm::vec3(11, 0.25f, 0));
+    EXPECT_EQ(system.takeErrors().size(), 1u);
+    system.update(scene, 0.5);
+    EXPECT_EQ(entity.getComponent<axiom::TransformComponent>().Translation, glm::vec3(12, 0.5f, 0));
+    EXPECT_TRUE(system.takeErrors().empty());
+    system.stopScene(scene);
+    EXPECT_EQ(entity.getComponent<axiom::TransformComponent>().Translation, glm::vec3(-1, 0, 0));
+}
 
 TEST(Scripting, ReflectedComponentsCanBeEditedFromLuau) {
     lunaris::State state;

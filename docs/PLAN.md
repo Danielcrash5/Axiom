@@ -7,7 +7,7 @@ Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheide
 1. **Reflection vorbereiten.** Die Grundlage für öffentliche, annotierte Member, Memberzeiger, Basisklassen und die Typ-Registry ist vorhanden. Transform, Quad, Kreis und Kamera sind registrierbar. Siehe [Reflection](Reflection.md).
 2. **Lunaris 1.0 einbinden.** Die Bibliothek ist eingebunden. Siehe [Scripting](Scripting.md).
 3. **Reflection mit Lunaris verbinden.** Komponentenfelder und Typdeklarationen werden erzeugt. Die Testbed-Demo bearbeitet eine ECS-Komponente aus Luau.
-4. **Editor weiterentwickeln.** Der Testbed-Inspector nutzt `InspectorVisible`, `DisplayName` und `Range`. Als Nächstes eine wiederverwendbare Skript-Komponente für Luau und C++ entwickeln. Für Tool-Scripting einen eigenen Luau-State vorsehen.
+4. **Editor weiterentwickeln.** Der Testbed-Inspector nutzt `InspectorVisible`, `DisplayName` und `Range`. Die wiederverwendbare Skript-Komponente für Luau und C++ ist vorhanden. Für Tool-Scripting einen eigenen Luau-State vorsehen.
 
 ### Reflection
 
@@ -39,7 +39,7 @@ Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheide
 
 - `SharedTable` und `SharedTableRegistry` als eigenständige Bibliothek vorsehen.
 - Actor, Future und Scheduler nach der Reflection-Integration entwickeln, sobald Bedarf besteht.
-- Eine Skript-Komponente für Luau und C++ ergänzen.
+- Die Skript-Komponente für Luau und C++ ist vorhanden. Siehe [Scripting](Scripting.md).
 - C++-Gameplay- und Plugin-DLLs mit State-Erhaltung neu laden. Nur Werte übertragen. Typ-IDs aus Plugin-Name und Typname ableiten und Kollisionen sowie doppelte Plugin-Namen prüfen.
 - Callbacks pro Plugin-Instanz beziehungsweise Luau-State markieren und vor dem Entladen entfernen. Referenzen auf DLL-Objekte über Handles oder IDs verwalten.
 

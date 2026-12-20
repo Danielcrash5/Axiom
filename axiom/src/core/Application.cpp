@@ -293,6 +293,8 @@ namespace axiom {
     void Application::shutdown() {
         AXIOM_PROFILE_SCOPE("Application::Shutdown");
         onShutdown();
+        for (auto &scene : m_Scenes)
+            if (scene) m_systemManager.stopScene(*scene);
         m_layerStack.shutdown();
 
         // ImGui haengt am Vulkan-Device: VOR dem Renderer abbauen. Als Member

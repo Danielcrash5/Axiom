@@ -30,7 +30,31 @@ Each script instance has its own state and `script` context. `getComponent`
 accepts the registered component type and reports an error for unknown or
 missing components.
 
-The testbed loads `testbed/assets/scripts/reflection_demo.luau` and moves a
-small green quad. Edit the file and restart the testbed to try a change.
-The initial binder supports exposed data fields. Binding reflected methods
-and a reusable script component remain future work.
+## Script components
+
+Link `axiom_scripting` and register `axiom::ScriptSystem` with the application
+system manager. Attach a component to an entity to start a script on the next
+update.
+
+```cpp
+entity.addComponent<axiom::ScriptComponent>(
+    axiom::ScriptComponent::Luau("assets/scripts/player.luau"));
+// For a class derived from axiom::NativeScript:
+// axiom::ScriptComponent::Native<PlayerScript>()
+```
+
+Luau files return a function accepting delta time, or a table with optional
+`onCreate()`, `onUpdate(dt)` and `onDestroy()` callbacks. Each component
+owns an independent Luau state. Native scripts override the corresponding
+virtual methods and can access their entity through `entity()`.
+
+Replacing or removing the component ends the old instance on the next update.
+The application stops scripts during shutdown. Call `stopScene(scene)` before
+discarding a scene manually. When an entity has already been destroyed, its
+entity handle is no longer usable during `onDestroy`. Errors disable the
+affected instance until its definition is replaced. Read them with
+`ScriptSystem::takeErrors()`.
+
+The testbed attaches `reflection_demo.luau` to a green quad. Restart the
+testbed after editing the file. The binder currently supports reflected data
+fields. Binding reflected methods and live reload remain future work.

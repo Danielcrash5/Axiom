@@ -34,6 +34,7 @@ namespace axiom {
          * @param dt The dt used by this operation.
          */
         virtual void update(Scene &scene, double dt) {}
+        virtual void stopScene(Scene &scene) {}
         /**
          * @brief Updates state at a fixed time interval.
          * @param scene The scene used by this operation.

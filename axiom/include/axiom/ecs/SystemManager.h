@@ -53,6 +53,11 @@ namespace axiom {
          */
         void clear() { m_systems.clear(); }
 
+        void stopScene(Scene &scene) {
+            for (auto &system : m_systems)
+                if (system) system->stopScene(scene);
+        }
+
         /**
          * @brief Updates state before the main update step.
          * @param scene The scene used by this operation.
