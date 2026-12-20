@@ -18,6 +18,7 @@ Diese Datei ist die einzige Quelle der Wahrheit für Herkunft, Version und lokal
 
 | Ordner | Zweck | Upstream | Version (Tag/Commit) | Lizenz (kurz) | Eingebunden als | Lokale Patches |
 |---|---|---|---|---|---|---|
+| `Lunaris` | Luau-Einbettung für C++ | https://github.com/Danielcrash5/Lunaris | v1.0.0 (`9ead01c2174f23b39242907c88d1f0ebae4a2fb5`) | MIT | CMake, Quellcode mit Luau 0.745 | keine |
 | `slang` | Shader nach SPIR-V, Reflection | https://github.com/shader-slang/slang | v2026.24.2 | Apache-2.0 WITH LLVM-exception | Windows x64 Release-Bibliothek und Header | keine |
 | `flecs` | ECS | https://github.com/SanderMertens/flecs | TODO | MIT | Amalgamierte Quelle (`flecs.c`/`flecs.h`) | TODO (keine?) |
 | `SDL3` | Fenster, Input, Audio-Ausgabe | https://github.com/libsdl-org/SDL | TODO | zlib | TODO (Quellcode / Binary) | TODO |
