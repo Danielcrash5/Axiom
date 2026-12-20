@@ -46,12 +46,20 @@ add_subdirectory(thirdparty/flecs)
 add_subdirectory(thirdparty/imgui)
 add_subdirectory(thirdparty/googletest EXCLUDE_FROM_ALL)
 
+set(LUNARIS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(LUNARIS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(LUNARIS_BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
+add_subdirectory(thirdparty/Lunaris EXCLUDE_FROM_ALL)
+
 
 # Engine Projects
 add_library(axiom_reflection INTERFACE)
 target_include_directories(axiom_reflection INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/axiom/include)
 target_compile_features(axiom_reflection INTERFACE cxx_std_26)
 target_compile_options(axiom_reflection INTERFACE $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-freflection>)
+
+add_library(axiom_scripting INTERFACE)
+target_link_libraries(axiom_scripting INTERFACE axiom_reflection Lunaris::Lunaris)
 
 add_subdirectory(axiom)
 
@@ -83,12 +91,18 @@ target_precompile_headers(axiom_input_tests PRIVATE axiom/include/axiom/pch.h)
 add_executable(axiom_reflection_tests tests/ReflectionTests.cpp)
 target_link_libraries(axiom_reflection_tests PRIVATE axiom_engine_test GTest::gtest_main)
 
+add_executable(axiom_scripting_tests tests/ScriptingTests.cpp)
+target_link_libraries(axiom_scripting_tests PRIVATE axiom_engine_test axiom_scripting GTest::gtest_main)
+target_compile_definitions(axiom_scripting_tests PRIVATE
+    AXIOM_TEST_SCRIPT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/testbed/assets/scripts/reflection_demo.luau")
+
 include(GoogleTest)
 gtest_discover_tests(axiom_asset_serializer_tests)
 gtest_discover_tests(axiom_asset_manager_tests)
 gtest_discover_tests(axiom_renderer_tests)
 gtest_discover_tests(axiom_input_tests)
 gtest_discover_tests(axiom_reflection_tests)
+gtest_discover_tests(axiom_scripting_tests)
 
 function(axiom_add_asset_pack pack_target output_dir pack_name input_dir)
     if(NOT IS_DIRECTORY "${input_dir}")

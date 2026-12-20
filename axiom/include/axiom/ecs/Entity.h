@@ -33,6 +33,8 @@ namespace axiom {
         Entity(flecs::entity handle, Scene *scene)
             : m_entity(handle), m_scene(scene) {}
 
+        [[nodiscard]] bool belongsTo(const Scene *scene) const { return m_scene == scene; }
+
         /**
          * @brief Returns the ID.
          * @return The result of the operation.

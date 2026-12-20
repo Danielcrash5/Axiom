@@ -38,12 +38,12 @@ consteval std::string_view TypeName() {
 // Public bases are visited first. Virtual overrides are treated as declarations
 // of their own and need their own annotation to be visited.
 template <typename T, typename Visitor>
-void VisitExposed(Visitor&& visitor) {
+void VisitExposedConstants(Visitor&& visitor) {
     static constexpr auto bases = std::define_static_array(
         std::meta::bases_of(^^T, std::meta::access_context::unprivileged()));
     template for (constexpr auto base : bases) {
         using Base = [:std::meta::type_of(base):];
-        VisitExposed<Base>(visitor);
+        VisitExposedConstants<Base>(visitor);
     }
 
     static constexpr auto members = std::define_static_array(
@@ -54,10 +54,17 @@ void VisitExposed(Visitor&& visitor) {
                       std::meta::has_identifier(member) && IsExposed(member)) {
             static_assert(!std::meta::is_bit_field(member),
                           "Exposed bit-fields cannot be represented by member pointers");
-            visitor.template operator()<T>(std::meta::identifier_of(member), &[:member:],
-                                           GetDisplayName(member));
+            visitor.template operator()<T, &[:member:]>(std::meta::identifier_of(member),
+                                                        GetDisplayName(member));
         }
     }
+}
+
+template <typename T, typename Visitor>
+void VisitExposed(Visitor&& visitor) {
+    VisitExposedConstants<T>([&]<typename Declaring, auto Pointer>(std::string_view name, DisplayName displayName) {
+        visitor.template operator()<Declaring>(name, Pointer, displayName);
+    });
 }
 
 namespace detail {

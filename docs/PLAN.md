@@ -5,8 +5,8 @@ Dieser Plan enthält offene Aufgaben und geplante Erweiterungen. Er unterscheide
 ## Nächste Schritte
 
 1. **Reflection vorbereiten.** Die Grundlage für öffentliche, annotierte Member, Memberzeiger, Basisklassen und die Typ-Registry ist vorhanden. Transform, Quad, Kreis und Kamera sind registrierbar. Siehe [Reflection](Reflection.md).
-2. **Lunaris 1.0 einbinden.** Die Bibliothek übernimmt den Luau-Wrapper.
-3. **Reflection mit Lunaris verbinden.** Bindings und `.d.luau`-Typdefinitionen aus den Typbeschreibungen erzeugen.
+2. **Lunaris 1.0 einbinden.** Die Bibliothek ist eingebunden. Siehe [Scripting](Scripting.md).
+3. **Reflection mit Lunaris verbinden.** Komponentenfelder und Typdeklarationen werden erzeugt. Die Testbed-Demo bearbeitet eine ECS-Komponente aus Luau.
 4. **Editor weiterentwickeln.** Für Tool-Scripting einen eigenen Luau-State vorsehen.
 
 ### Reflection

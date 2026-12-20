@@ -17,7 +17,7 @@ axiom_copy_slang(testbed)
 
 # Link Engine
 target_link_libraries(testbed
-    PRIVATE axiom_engine
+    PRIVATE axiom_engine axiom_scripting
 )
 
 # Gleiche PCH wie axiom_engine (axiom/include/axiom/pch.h - nur stabile

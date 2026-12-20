@@ -13,6 +13,10 @@
 #include <array>
 #include <cmath>
 #include <axiom/renderer/passes/QuadRenderPass.h>
+#include <axiom/scripting/EngineBindings.h>
+#include <lunaris/function.h>
+#include <filesystem>
+#include <optional>
 #include <string>
 
 /**
@@ -77,7 +81,9 @@ class Testbed : public axiom::Application {
 
         m_render2DSystem = registerSystem<axiom::Render2DSystem>(
             renderer, getMainViewId(), getWidth(), getHeigth());
-        buildControllerScene(createScene());
+        auto& scene = createScene();
+        buildControllerScene(scene);
+        setupScriptDemo(scene);
 
         /*std::shared_ptr<testbed::InspectorPanel> inspectorPanel =
         std::make_shared<testbed::InspectorPanel>();
@@ -93,9 +99,33 @@ class Testbed : public axiom::Application {
     void onUpdate(double dt) override {
         updateCamera(dt);
         updateControllerView();
+        if (m_scriptUpdate) {
+            if (auto result = m_scriptUpdate->safeCall(dt); !result) {
+                AXIOM_ERROR("Luau update failed: {}", result.error().what());
+                m_scriptUpdate.reset();
+            }
+        }
     }
 
   private:
+    void setupScriptDemo(axiom::Scene& scene) {
+        auto marker = createQuad(scene, "Luau marker", {0.0f, -65.0f, 0.3f},
+                                 {8.0f, 8.0f}, {0.18f, 0.95f, 0.62f, 1.0f});
+        auto handle = axiom::scripting::MakeComponentHandle<axiom::TransformComponent>(scene, marker);
+        m_scriptState = std::make_unique<lunaris::State>();
+        m_scriptState->openLibraries(lunaris::Library::base, lunaris::Library::math);
+        lunaris::TypeDeclarations declarations;
+        axiom::scripting::RegisterEngineBindings(*m_scriptState, declarations);
+        m_scriptState->setFunction("getScriptTransform", [handle] { return handle; });
+        const auto path = std::filesystem::path(AXIOM_GAME_ASSET_PATH) / "scripts" / "reflection_demo.luau";
+        auto result = m_scriptState->safeScriptFile(path);
+        if (!result || result->size() != 1) {
+            AXIOM_ERROR("Luau demo could not be loaded");
+            return;
+        }
+        m_scriptUpdate.emplace(result->get<lunaris::Function>(0));
+    }
+
     /**
      * @brief Creates quad.
      * @param scene The scene used by this operation.
@@ -514,6 +544,8 @@ class Testbed : public axiom::Application {
     }
 
   private:
+    std::unique_ptr<lunaris::State> m_scriptState;
+    std::optional<lunaris::Function> m_scriptUpdate;
     /** @brief Stores the render2 d system. */
     std::shared_ptr<axiom::Render2DSystem> m_render2DSystem;
 

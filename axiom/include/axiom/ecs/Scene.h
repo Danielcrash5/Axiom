@@ -27,6 +27,12 @@ namespace axiom {
          * @param name The name used by this operation.
          */
         Scene(const std::string &name = "Scene") : m_name(name) {}
+        Scene(const Scene&) = delete;
+        Scene& operator=(const Scene&) = delete;
+        Scene(Scene&&) = delete;
+        Scene& operator=(Scene&&) = delete;
+
+        [[nodiscard]] std::weak_ptr<void> lifetimeToken() const { return m_lifetime; }
 
         /**
          * @brief Creates entity.
@@ -90,6 +96,9 @@ namespace axiom {
 
         /** @brief Stores the name. */
         std::string m_name;
+
+        // Expire before the ECS world is destroyed.
+        std::shared_ptr<void> m_lifetime = std::make_shared<char>();
 
         friend class Entity;
     };
