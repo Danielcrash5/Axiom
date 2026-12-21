@@ -15,7 +15,10 @@ class NativeScript {
 public:
     virtual ~NativeScript() = default;
     virtual void onCreate() {}
+    virtual void onPreUpdate(double dt) {}
+    virtual void onFixedUpdate(double dt) {}
     virtual void onUpdate(double dt) {}
+    virtual void onPostUpdate(double dt) {}
     virtual void onDestroy() {}
     Entity entity() const { return m_entity; }
 

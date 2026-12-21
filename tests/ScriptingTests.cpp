@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <filesystem>
+#include <fstream>
 
 namespace {
 struct CountingScript : axiom::NativeScript {
@@ -21,15 +22,19 @@ TEST(Scripting, NativeLifecycleAndReplacement) {
     auto entity = scene.createEntity();
     entity.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Native<CountingScript>());
     axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.1);
     system.update(scene, 0.1);
+    system.preUpdate(scene, 0.1);
     system.update(scene, 0.1);
     EXPECT_EQ(CountingScript::creates, 1);
     EXPECT_EQ(CountingScript::updates, 2);
     entity.getComponent<axiom::ScriptComponent>() = axiom::ScriptComponent::Native<CountingScript>();
+    system.preUpdate(scene, 0.1);
     system.update(scene, 0.1);
     EXPECT_EQ(CountingScript::creates, 2);
     EXPECT_EQ(CountingScript::destroys, 1);
     entity.removeComponent<axiom::ScriptComponent>();
+    system.preUpdate(scene, 0.1);
     system.update(scene, 0.1);
     EXPECT_EQ(CountingScript::destroys, 2);
     EXPECT_TRUE(system.takeErrors().empty());
@@ -47,9 +52,11 @@ TEST(Scripting, LuauLifecycleAndFailureIsolation) {
     auto invalid = scene.createEntity();
     invalid.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau("script_test://missing.luau"));
     axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.25);
     system.update(scene, 0.25);
     EXPECT_EQ(entity.getComponent<axiom::TransformComponent>().Translation, glm::vec3(11, 0.25f, 0));
     EXPECT_EQ(system.takeErrors().size(), 1u);
+    system.preUpdate(scene, 0.5);
     system.update(scene, 0.5);
     EXPECT_EQ(entity.getComponent<axiom::TransformComponent>().Translation, glm::vec3(12, 0.5f, 0));
     EXPECT_TRUE(system.takeErrors().empty());
@@ -124,19 +131,138 @@ TEST(Scripting, HandlesRejectDestroyedScenes) {
 }
 
 TEST(Scripting, TestbedScriptUpdatesEntity) {
+    struct MountCleanup {
+        ~MountCleanup() { axiom::VFS::unmount("demo"); }
+    } cleanup;
+    ASSERT_TRUE(axiom::VFS::mount("demo", std::filesystem::path(AXIOM_TEST_SCRIPT_PATH).parent_path().string()));
     axiom::Scene scene;
     auto entity = scene.createEntity("Marker");
-    lunaris::State state;
-    state.openLibraries(lunaris::Library::base, lunaris::Library::math);
-    lunaris::TypeDeclarations declarations;
-    axiom::scripting::RegisterEngineBindings(state, declarations);
-    axiom::scripting::SetScriptContext(state, declarations, scene, entity);
-    auto result = state.safeScriptFile(AXIOM_TEST_SCRIPT_PATH);
-    ASSERT_TRUE(result.has_value());
-    ASSERT_EQ(result->size(), 1u);
-    auto update = result->get<lunaris::Function>(0);
-    auto updated = update.safeCall(0.5);
-    ASSERT_TRUE(updated.has_value()) << (updated ? "" : updated.error().what());
+    entity.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau("demo://reflection_demo.luau"));
+    axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.5);
+    system.update(scene, 0.5);
+    EXPECT_TRUE(system.takeErrors().empty());
     EXPECT_GT(entity.getComponent<axiom::TransformComponent>().Translation.x, 0.0f);
     EXPECT_FLOAT_EQ(entity.getComponent<axiom::TransformComponent>().Translation.y, -65.0f);
+}
+
+namespace {
+struct TempScripts {
+    std::filesystem::path directory = std::filesystem::temp_directory_path() / "axiom_script_tests";
+    TempScripts() {
+        std::filesystem::create_directories(directory);
+        EXPECT_TRUE(axiom::VFS::mount("tmp", directory.string()));
+    }
+    ~TempScripts() {
+        axiom::VFS::unmount("tmp");
+        std::filesystem::remove_all(directory);
+    }
+    axiom::Entity spawn(axiom::Scene& scene, const std::string& file, const std::string& source) {
+        std::ofstream(directory / file) << source;
+        auto entity = scene.createEntity();
+        entity.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Luau("tmp://" + file));
+        return entity;
+    }
+};
+
+float x(axiom::Entity entity) { return entity.getComponent<axiom::TransformComponent>().Translation.x; }
+
+const char* const kPhases = R"(
+    local transform = script.entity:getComponent(TransformComponent)
+    local value = 0
+    local function push(digit)
+        return function() value = value * 10 + digit; transform.Translation = Vec3.new(value, 0, 0) end
+    end
+    return { onPreUpdate = push(1), onFixedUpdate = push(2), onUpdate = push(3), onPostUpdate = push(4) }
+)";
+}
+
+TEST(Scripting, AllPhasesRunAndInstancesKeepTheirOwnState) {
+    TempScripts scripts;
+    axiom::Scene scene;
+    auto first = scripts.spawn(scene, "phases.luau", kPhases);
+    auto second = scripts.spawn(scene, "phases.luau", kPhases);
+    axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.1);
+    system.update(scene, 0.1);
+    system.fixedUpdate(scene, 0.1);
+    system.postUpdate(scene, 0.1);
+    EXPECT_FLOAT_EQ(x(first), 1324.0f);
+    EXPECT_FLOAT_EQ(x(second), 1324.0f);
+    EXPECT_TRUE(system.takeErrors().empty());
+}
+
+TEST(Scripting, EndlessLoopIsStoppedAndOtherScriptsContinue) {
+    TempScripts scripts;
+    axiom::Scene scene;
+    scripts.spawn(scene, "loop.luau",
+                  "return { onUpdate = function() while true do pcall(function() while true do end end) end end }");
+    auto healthy = scripts.spawn(scene, "phases.luau", kPhases);
+    axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.1);
+    system.update(scene, 0.1);
+    system.postUpdate(scene, 0.1);
+    EXPECT_EQ(system.takeErrors().size(), 1u);
+    EXPECT_FLOAT_EQ(x(healthy), 134.0f);
+}
+
+TEST(Scripting, FilesAreCompiledOnceUntilReload) {
+    TempScripts scripts;
+    axiom::Scene scene;
+    const std::string one = "local t = script.entity:getComponent(TransformComponent) "
+                            "return { onCreate = function() t.Translation = Vec3.new(1, 0, 0) end }";
+    scripts.spawn(scene, "cached.luau", one);
+    axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.1);
+
+    std::string two = one;
+    two.replace(two.find("new(1"), 5, "new(2");
+    auto later = scripts.spawn(scene, "cached.luau", two);
+    system.preUpdate(scene, 0.1);
+    EXPECT_FLOAT_EQ(x(later), 1.0f);
+
+    system.reloadScripts();
+    system.preUpdate(scene, 0.1);
+    EXPECT_FLOAT_EQ(x(later), 2.0f);
+    EXPECT_TRUE(system.takeErrors().empty());
+}
+
+TEST(Scripting, ScriptsCannotChangeBuiltins) {
+    TempScripts scripts;
+    axiom::Scene scene;
+    scripts.spawn(scene, "evil.luau", "math.sin = nil return {}");
+    axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.1);
+    EXPECT_EQ(system.takeErrors().size(), 1u);
+}
+
+TEST(Scripting, ErrorsKeepTheirLineNumberAndNonTablesAreRejected) {
+    TempScripts scripts;
+    axiom::Scene scene;
+    scripts.spawn(scene, "line.luau", "--!strict\nlocal a = 1\nerror('boom') -- trailing comment");
+    scripts.spawn(scene, "nothing.luau", "local a = 1 -- returns nothing");
+    axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.1);
+    const auto errors = system.takeErrors();
+    ASSERT_EQ(errors.size(), 2u);
+    const std::string all = errors[0] + errors[1];
+    EXPECT_NE(all.find("line.luau:3"), std::string::npos) << all;
+    EXPECT_NE(all.find("must return a table"), std::string::npos) << all;
+}
+
+TEST(Scripting, CallbacksSeeTheirOwnScriptEntity) {
+    TempScripts scripts;
+    axiom::Scene scene;
+    const std::string source = "return { onUpdate = function() "
+        "local t = script.entity:getComponent(TransformComponent) "
+        "t.Translation = Vec3.new(t.Translation.x + 1, 0, 0) end }";
+    auto first = scripts.spawn(scene, "own.luau", source);
+    auto second = scripts.spawn(scene, "own.luau", source);
+    second.getComponent<axiom::TransformComponent>().Translation.x = 10.0f;
+    axiom::ScriptSystem system;
+    system.preUpdate(scene, 0.1);
+    system.update(scene, 0.1);
+    EXPECT_TRUE(system.takeErrors().empty());
+    EXPECT_FLOAT_EQ(x(first), 1.0f);
+    EXPECT_FLOAT_EQ(x(second), 11.0f);
 }

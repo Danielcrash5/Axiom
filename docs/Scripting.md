@@ -26,9 +26,8 @@ error after the entity, component or scene is removed. Use the scene and its
 Lunaris state on the same thread. Vector properties are returned by value,
 so assign the modified vector back to the component.
 
-Each script instance has its own state and `script` context. `getComponent`
-accepts the registered component type and reports an error for unknown or
-missing components.
+`SetScriptContext` is meant for unsandboxed tool states. `ScriptSystem` sets up
+`script` itself, see below.
 
 ## Script components
 
@@ -48,12 +47,35 @@ the source through `VFS::readTextFile` and uses the virtual path in diagnostics.
 Mount the directory before the first update, for example with
 `VFS::mountPath("game", physicalAssetDirectory)`.
 
-Luau files return a function accepting delta time, or a table with optional
-`onCreate()`, `onUpdate(dt)` and `onDestroy()` callbacks. Each component
-owns an independent Luau state. Native scripts override the corresponding
-virtual methods and can access their entity through `entity()`.
+All Luau instances of one `ScriptSystem` share one sandboxed state. A script
+returns a table of optional callbacks: `onCreate()`, `onPreUpdate(dt)`,
+`onFixedUpdate(dt)`, `onUpdate(dt)`, `onPostUpdate(dt)` and `onDestroy()`.
 
-Replacing or removing the component ends the old instance on the next update.
+```lua
+local entity = script.entity -- every instance has its own script
+local elapsed = 0           -- per instance
+
+return {
+    onUpdate = function(dt: number) elapsed += dt end,
+}
+```
+
+Each file is compiled once. The system wraps it in a function and runs that
+once per instance, so locals are per instance and code outside the callbacks
+repeats for every instance. Globals assigned by the file are shared by all
+instances of that file. Because of the wrapper, `export type` and compiler
+directives such as `--!native` do not work in these files.
+
+Every load and callback has a 10 ms time limit, and the state is limited to
+256 MB. Pass `lunaris::SandboxOptions` to the constructor to change this. Call
+`reloadScripts()` to pick up edited files.
+
+Instances are created and removed in `preUpdate`. An instance added later in a
+frame starts in the next one. The call order between instances is unspecified.
+Native scripts override the corresponding virtual methods and can access their
+entity through `entity()`.
+
+Replacing or removing the component ends the old instance in the next `preUpdate`.
 The application stops scripts during shutdown. Call `stopScene(scene)` before
 discarding a scene manually. When an entity has already been destroyed, its
 entity handle is no longer usable during `onDestroy`. Errors disable the
@@ -61,5 +83,5 @@ affected instance until its definition is replaced. Read them with
 `ScriptSystem::takeErrors()`.
 
 The testbed attaches `reflection_demo.luau` to a green quad. Restart the
-testbed after editing the file. The binder currently supports reflected data
-fields. Binding reflected methods and live reload remain future work.
+testbed after editing the file, because nothing calls `reloadScripts()` yet. The binder currently supports reflected data
+fields. Binding reflected methods and file watching remain future work.

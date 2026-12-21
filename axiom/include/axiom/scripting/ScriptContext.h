@@ -59,20 +59,27 @@ private:
     ScriptEntity m_entity;
 };
 
-// Each state represents one script instance. Register engine types first.
-inline void SetScriptContext(lunaris::State& state, lunaris::TypeDeclarations& declarations,
-                             Scene& scene, Entity entity) {
+// Registers Entity and ScriptContext and returns the component type tokens.
+// Call once per state, after RegisterEngineBindings.
+inline std::shared_ptr<const ComponentTypeTokens> RegisterScriptTypes(
+        lunaris::State& state, lunaris::TypeDeclarations& declarations) {
     state.registerUserType<ScriptEntity>("Entity").method("getComponent", &ScriptEntity::GetComponent);
     declarations.userType<ScriptEntity>("Entity");
     declarations.method<ScriptEntity, decltype(&ScriptEntity::GetComponent)>("getComponent");
     state.registerUserType<ScriptContext>("ScriptContext").property("entity", &ScriptContext::GetEntity);
     declarations.userType<ScriptContext>("ScriptContext");
     declarations.property<ScriptContext, ScriptEntity>("entity", false);
-
-    // Install the context as a Luau global using Lunaris' registered userdata.
-    auto types = [&]<typename... T>(std::tuple<T...>*) {
+    return [&]<typename... T>(std::tuple<T...>*) {
         return std::make_shared<ComponentTypeTokens>(ComponentTypeTokens{state[reflection::TypeName<T>()].object()...});
     }(static_cast<EngineComponentTypes*>(nullptr));
+}
+
+// Binds one entity to the global "script" of an unsandboxed state (tools and
+// tests). ScriptSystem gives every instance its own local "script".
+inline void SetScriptContext(lunaris::State& state, lunaris::TypeDeclarations& declarations,
+                             Scene& scene, Entity entity) {
+    auto types = RegisterScriptTypes(state, declarations);
+
     state.setFunction("__axiom_script_context", [context = ScriptContext(scene, entity, std::move(types))] { return context; });
     (void)state.script("script = __axiom_script_context(); __axiom_script_context = nil");
 }
