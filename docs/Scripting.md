@@ -77,8 +77,11 @@ entity through `entity()`.
 
 Replacing or removing the component ends the old instance in the next `preUpdate`.
 The application stops scripts during shutdown. Call `stopScene(scene)` before
-discarding a scene manually. When an entity has already been destroyed, its
-entity handle is no longer usable during `onDestroy`. Errors disable the
+discarding a scene manually. `Entity::destroy()` and
+`Scene::destroyEntity()` only mark the entity, which then gets no further update
+callbacks. After `postUpdate`, `onDestroy` runs while all components still
+exist, then the entity is removed. Destroying through flecs directly skips
+this. Errors disable the
 affected instance until its definition is replaced. Read them with
 `ScriptSystem::takeErrors()`.
 

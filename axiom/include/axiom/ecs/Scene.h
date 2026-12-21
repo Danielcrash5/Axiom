@@ -9,10 +9,13 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Components.h"
 
 namespace axiom {
+    // Set on entities that are destroyed at the end of the frame.
+    struct PendingDestroy {};
 
     class Entity;
 
@@ -46,7 +49,9 @@ namespace axiom {
          * @brief Destroys entity and releases its resources.
          * @param entity The entity used by this operation.
          */
+        // Marks the entity. SystemManager::destroyPending removes it.
         void destroyEntity(Entity entity);
+        std::vector<Entity> takePendingDestroy();
 
         /**
          * @brief Returns the all entities.
@@ -97,6 +102,7 @@ namespace axiom {
 
         /** @brief Stores the name. */
         std::string m_name;
+        std::vector<flecs::entity_t> m_pendingDestroy;
 
         // Expire before the ECS world is destroyed.
         std::shared_ptr<void> m_lifetime = std::make_shared<char>();

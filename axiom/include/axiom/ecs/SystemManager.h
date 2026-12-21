@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Entity.h"
 #include "ISystem.h"
 
 #include <algorithm>
@@ -63,6 +64,22 @@ namespace axiom {
          * @param scene The scene used by this operation.
          * @param dt The dt used by this operation.
          */
+        // Destroys all marked entities, including those marked by callbacks
+        // during this call. All callbacks of a batch run before the first
+        // entity of the batch is removed.
+        void destroyPending(Scene &scene) {
+            for (auto batch = scene.takePendingDestroy(); !batch.empty();
+                 batch = scene.takePendingDestroy()) {
+                for (const auto &entity : batch)
+                    for (auto &system : m_systems)
+                        if (system) system->entityDestroyed(scene, entity.getId());
+                for (const auto &entity : batch) {
+                    flecs::entity handle = entity;
+                    if (handle.is_alive()) handle.destruct();
+                }
+            }
+        }
+
         void preUpdate(Scene &scene, double dt) {
             for (auto &system : m_systems) {
                 if (system)

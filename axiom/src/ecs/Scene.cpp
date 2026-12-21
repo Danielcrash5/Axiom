@@ -27,7 +27,17 @@ namespace axiom {
     }
 
     void Scene::destroyEntity(Entity entity) {
-        entity.m_entity.destruct();
+        if (!entity.belongsTo(this) || !entity.m_entity.is_alive() ||
+            entity.m_entity.has<PendingDestroy>()) return;
+        entity.m_entity.add<PendingDestroy>();
+        m_pendingDestroy.push_back(entity.m_entity.id());
+    }
+
+    std::vector<Entity> Scene::takePendingDestroy() {
+        std::vector<Entity> entities;
+        for (const auto id : std::exchange(m_pendingDestroy, {}))
+            if (auto entity = findEntity(id)) entities.push_back(entity);
+        return entities;
     }
 
     std::vector<std::shared_ptr<Entity>> Scene::getAllEntities() {

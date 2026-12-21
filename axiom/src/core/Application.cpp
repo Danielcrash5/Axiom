@@ -288,6 +288,10 @@ namespace axiom {
         }
 
         postUpdate(dt);
+
+        // Before rendering, so destroyed entities are not drawn.
+        for (auto &scene : m_Scenes)
+            if (scene) m_systemManager.destroyPending(*scene);
     }
 
     void Application::shutdown() {

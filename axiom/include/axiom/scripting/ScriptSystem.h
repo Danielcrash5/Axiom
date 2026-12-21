@@ -75,6 +75,13 @@ public:
         run(scene, dt, &NativeScript::onPostUpdate, &Instance::postUpdate);
     }
 
+    void entityDestroyed(Scene& scene, flecs::entity_t id) override {
+        const auto it = m_scenes.find(&scene);
+        if (it == m_scenes.end() || it->second.lifetime.expired()) return;
+        const auto instance = it->second.scripts.find(id);
+        if (instance != it->second.scripts.end()) stopInstance(*instance->second);
+    }
+
     // Stops all instances and drops compiled files. They restart on the next
     // preUpdate. Do not call from inside a script callback.
     void reloadScripts() {
@@ -123,11 +130,12 @@ private:
         // Collect before invoking callbacks, which may change the ECS.
         std::vector<Entity> entities;
         scene.view<ScriptComponent>().each([&](flecs::entity handle, ScriptComponent&) {
-            if (!instances.scripts.contains(handle.id())) entities.emplace_back(handle, &scene);
+            if (!handle.has<PendingDestroy>() && !instances.scripts.contains(handle.id())) entities.emplace_back(handle, &scene);
         });
 
         for (auto entity : entities) {
-            if (!static_cast<flecs::entity>(entity).is_alive() || !entity.hasComponent<ScriptComponent>()) continue;
+            if (!static_cast<flecs::entity>(entity).is_alive() || !entity.hasComponent<ScriptComponent>() ||
+                entity.hasComponent<PendingDestroy>()) continue;
             auto definition = entity.getComponent<ScriptComponent>().definition;
             if (!definition) continue;
             auto& slot = instances.scripts[entity.getId()];
@@ -147,7 +155,8 @@ private:
         const auto it = m_scenes.find(&scene);
         if (it == m_scenes.end() || it->second.lifetime.expired()) return;
         for (auto& [id, instance] : it->second.scripts) {
-            if (!instance->started || instance->failed || !isCurrent(*instance)) continue;
+            if (!instance->started || instance->failed || !isCurrent(*instance) ||
+                static_cast<flecs::entity>(instance->entity).has<PendingDestroy>()) continue;
             try {
                 if (instance->native) ((*instance->native).*native)(dt);
                 else if (auto& function = (*instance).*script) (void)function->call(dt);

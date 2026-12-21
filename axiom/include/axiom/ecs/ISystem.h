@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdint>
+#include <flecs.h>
 
 namespace axiom {
 
@@ -35,6 +36,8 @@ namespace axiom {
          */
         virtual void update(Scene &scene, double dt) {}
         virtual void stopScene(Scene &scene) {}
+        // Called while the entity and all its components still exist.
+        virtual void entityDestroyed(Scene &scene, flecs::entity_t entity) {}
         /**
          * @brief Updates state at a fixed time interval.
          * @param scene The scene used by this operation.

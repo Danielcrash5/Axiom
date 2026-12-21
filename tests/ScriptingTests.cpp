@@ -1,3 +1,4 @@
+#include <axiom/ecs/SystemManager.h>
 #include <axiom/scripting/ScriptContext.h>
 #include <axiom/scripting/ScriptSystem.h>
 #include <lunaris/function.h>
@@ -115,6 +116,7 @@ TEST(Scripting, HandlesResolveEcsComponentsAfterStorageMoves) {
     entity.removeComponent<axiom::TransformComponent>();
     EXPECT_FALSE(state.safeScript("return saved.Translation").has_value());
     scene->destroyEntity(entity);
+    axiom::SystemManager().destroyPending(*scene);
     EXPECT_FALSE(state.safeScript("return saved.Translation").has_value());
 }
 
@@ -265,4 +267,54 @@ TEST(Scripting, CallbacksSeeTheirOwnScriptEntity) {
     EXPECT_TRUE(system.takeErrors().empty());
     EXPECT_FLOAT_EQ(x(first), 1.0f);
     EXPECT_FLOAT_EQ(x(second), 11.0f);
+}
+
+namespace {
+struct DestroyingScript : axiom::NativeScript {
+    static inline int updates = 0, destroys = 0;
+    static inline bool readInDestroy = false;
+    void onUpdate(double) override { ++updates; entity().destroy(); entity().destroy(); }
+    void onDestroy() override {
+        ++destroys;
+        readInDestroy = entity().hasComponent<axiom::TransformComponent>();
+        entity().destroy();
+    }
+};
+}
+
+TEST(Scripting, DestructionIsDeferredAndOnDestroyCanReadComponents) {
+    DestroyingScript::updates = DestroyingScript::destroys = 0;
+    DestroyingScript::readInDestroy = false;
+    axiom::Scene scene;
+    axiom::SystemManager systems;
+    systems.addSystem<axiom::ScriptSystem>();
+    auto entity = scene.createEntity();
+    entity.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Native<DestroyingScript>());
+    const auto id = entity.getId();
+
+    systems.preUpdate(scene, 0.1);
+    systems.update(scene, 0.1);
+    EXPECT_TRUE(scene.findEntity(id));
+    EXPECT_EQ(DestroyingScript::destroys, 0);
+    systems.update(scene, 0.1);
+    EXPECT_EQ(DestroyingScript::updates, 1);
+
+    systems.destroyPending(scene);
+    EXPECT_FALSE(scene.findEntity(id));
+    EXPECT_EQ(DestroyingScript::destroys, 1);
+    EXPECT_TRUE(DestroyingScript::readInDestroy);
+}
+
+TEST(Scripting, StoppingASceneWithPendingEntitiesDestroysScriptsOnce) {
+    DestroyingScript::destroys = 0;
+    axiom::Scene scene;
+    axiom::SystemManager systems;
+    systems.addSystem<axiom::ScriptSystem>();
+    auto entity = scene.createEntity();
+    entity.addComponent<axiom::ScriptComponent>(axiom::ScriptComponent::Native<DestroyingScript>());
+    systems.preUpdate(scene, 0.1);
+    entity.destroy();
+    systems.stopScene(scene);
+    systems.destroyPending(scene);
+    EXPECT_EQ(DestroyingScript::destroys, 1);
 }

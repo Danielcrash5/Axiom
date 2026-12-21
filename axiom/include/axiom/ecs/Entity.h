@@ -64,7 +64,9 @@ namespace axiom {
         /**
          * @brief Destroys  and releases its resources.
          */
-        void destroy() { m_entity.destruct(); }
+        void destroy() {
+            if (m_scene) m_scene->destroyEntity(*this);
+        }
 
         // flecs::entity::emplace<T>(Args&&...) fuegt hinzu (entspricht
         // entt::registry::emplace) - Rueckgabe ist bei flecs void, daher
