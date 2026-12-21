@@ -322,6 +322,7 @@ public:
      * @return The result of the operation.
      */
     RHIResult<SwapchainHandle> createSwapchain(const SwapchainDesc&) override {
+        ++createdSwapchains;
         return SwapchainHandle{++m_nextSwapchain, 1};
     }
 
@@ -364,6 +365,7 @@ public:
     int destroyedSurfaces = 0;
     /** @brief Stores the destroyed swapchains. */
     int destroyedSwapchains = 0;
+    int createdSwapchains = 0;
     /** @brief Stores the presents. */
     int presents = 0;
     /** @brief Stores the destroyed pipelines. */
@@ -409,6 +411,7 @@ struct ProbeFrame {
     int priority = 0;
     /** @brief Stores the viewport width. */
     uint32_t viewportWidth = 0;
+    uint32_t viewportHeight = 0;
     /** @brief Stores the z order. */
     std::vector<int32_t> zOrder;
 };
@@ -443,6 +446,7 @@ public:
         if (const View* view = ctx.currentView()) {
             frame.priority = view->priority;
             frame.viewportWidth = view->viewport.width;
+            frame.viewportHeight = view->viewport.height;
         }
 
         for (const RenderItem& item : ctx.items()) {
@@ -878,6 +882,66 @@ TEST(RendererTest, RenderFrameRunsViewsInPriorityOrderAndQueuesVisibleItems) {
 
     EXPECT_TRUE(renderer.itemPool().empty());
     EXPECT_EQ(backendPtr->submits, 2);
+}
+
+TEST(RendererTest, RendersMultipleSwapchainViewportsIndependently) {
+    auto backend = std::make_unique<NullBackend>();
+    NullBackend* backendPtr = backend.get();
+
+    Renderer renderer;
+    RendererServicesDesc services;
+    services.initializeAssetManager = false;
+    services.initializeBindlessTextureHeap = false;
+    ASSERT_TRUE(renderer.init(std::move(backend), services));
+
+    std::vector<ProbeFrame> frames;
+    renderer.addPass(std::make_unique<QueueProbePass>(
+        frames, RenderQueueDescriptor{.acceptedLayers = 0b011,
+                                      .sortMode = SortMode::backToFront}));
+
+    constexpr SurfaceHandle leftSurface{101, 1};
+    constexpr SurfaceHandle rightSurface{202, 1};
+
+    View leftView;
+    leftView.target.kind = RenderTargetKind::swapchain;
+    leftView.target.surface = leftSurface;
+    leftView.viewport = Viewport{0, 0, 640, 480};
+    leftView.visibleLayers = 0b001;
+    leftView.priority = 0;
+    renderer.registerView(leftView);
+
+    View rightView;
+    rightView.target.kind = RenderTargetKind::swapchain;
+    rightView.target.surface = rightSurface;
+    rightView.viewport = Viewport{0, 0, 320, 720};
+    rightView.visibleLayers = 0b010;
+    rightView.priority = 1;
+    renderer.registerView(rightView);
+
+    auto material = std::make_shared<Material>();
+    material->shaderId = static_cast<ShaderID>(3);
+
+    renderer.submitItem(makeItem(0b001, 11, 1.0f, material));
+    renderer.submitItem(makeItem(0b010, 22, 2.0f, material));
+    renderer.submitItem(makeItem(0b100, 33, 3.0f, material));
+
+    ASSERT_TRUE(renderer.renderFrame());
+
+    ASSERT_EQ(frames.size(), 2u);
+    EXPECT_EQ(frames[0].viewportWidth, 640u);
+    EXPECT_EQ(frames[0].viewportHeight, 480u);
+    ASSERT_EQ(frames[0].zOrder.size(), 1u);
+    EXPECT_EQ(frames[0].zOrder[0], 11);
+
+    EXPECT_EQ(frames[1].viewportWidth, 320u);
+    EXPECT_EQ(frames[1].viewportHeight, 720u);
+    ASSERT_EQ(frames[1].zOrder.size(), 1u);
+    EXPECT_EQ(frames[1].zOrder[0], 22);
+
+    EXPECT_EQ(backendPtr->createdSwapchains, 2);
+    EXPECT_EQ(backendPtr->presents, 2);
+    EXPECT_EQ(backendPtr->submits, 2);
+    EXPECT_TRUE(renderer.itemPool().empty());
 }
 
 TEST(QuadRenderPassTest, CompilesShaderAndDrawsSceneQuad) {
