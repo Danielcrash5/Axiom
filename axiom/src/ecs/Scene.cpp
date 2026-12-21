@@ -5,6 +5,8 @@
 
 #include "axiom/ecs/Scene.h"
 #include "axiom/ecs/Entity.h"
+#include <algorithm>
+#include <stdexcept>
 // #include "axiom/renderer/DrawCommandBuffer.h"
 // #include "axiom/renderer/Renderer2D.h"
 
@@ -16,14 +18,34 @@ namespace axiom {
 
     Entity Scene::createEntity(const std::string &name) {
         // Bewusst anonyme flecs-Entity (kein flecs-eigener Name) - die
-        // "Namensverwaltung" laeuft weiterhin komplett ueber TagComponent,
+        // "Namensverwaltung" laeuft weiterhin komplett ueber NameComponent,
         // wie zuvor mit entt, um nicht zwei parallele Namenssysteme zu haben.
         flecs::entity handle = m_world.entity();
         Entity entity(handle, this);
         entity.addComponent<IDComponent>();
-        entity.addComponent<TagComponent>(name.empty() ? "Entity" : name);
+        entity.addComponent<NameComponent>(name.empty() ? "Entity" : name);
         entity.addComponent<TransformComponent>();
         return entity;
+    }
+
+    flecs::entity Scene::tagId(std::string_view tag) {
+        if (tag.empty()) throw std::invalid_argument("Tag must not be empty");
+        auto [entry, inserted] = m_tags.try_emplace(std::string(tag));
+        if (inserted) entry->second = m_world.entity();
+        return entry->second;
+    }
+
+    flecs::entity Scene::findTag(std::string_view tag) const {
+        const auto entry = m_tags.find(std::string(tag));
+        return entry == m_tags.end() ? flecs::entity{} : entry->second;
+    }
+
+    std::vector<std::string> Scene::tagsOf(Entity entity) const {
+        std::vector<std::string> tags;
+        for (const auto &[name, id] : m_tags)
+            if (entity.m_entity.has(id)) tags.push_back(name);
+        std::sort(tags.begin(), tags.end());
+        return tags;
     }
 
     void Scene::destroyEntity(Entity entity) {

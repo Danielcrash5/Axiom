@@ -60,11 +60,11 @@ void InspectorPanel::onImGuiRender() {
     if (!m_selectedEntity || m_sceneLifetime.expired() ||
         !static_cast<flecs::entity>(*m_selectedEntity).is_alive()) return;
     auto& entity = *m_selectedEntity;
-    if (entity.hasComponent<axiom::TagComponent>()) {
-        auto& tag = entity.getComponent<axiom::TagComponent>();
+    if (entity.hasComponent<axiom::NameComponent>()) {
+        auto& name = entity.getComponent<axiom::NameComponent>();
         char buffer[256]{};
-        std::strncpy(buffer, tag.Tag.c_str(), sizeof(buffer) - 1);
-        if (ImGui::InputText("Tag", buffer, sizeof(buffer))) tag.Tag = buffer;
+        std::strncpy(buffer, name.Name.c_str(), sizeof(buffer) - 1);
+        if (ImGui::InputText("Name", buffer, sizeof(buffer))) name.Name = buffer;
     }
     drawReflectedComponent<axiom::TransformComponent>(entity, "Transform");
     drawReflectedComponent<axiom::QuadRendererComponent>(entity, "Quad Renderer");

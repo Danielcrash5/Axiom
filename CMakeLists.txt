@@ -91,6 +91,9 @@ target_precompile_headers(axiom_input_tests PRIVATE axiom/include/axiom/pch.h)
 add_executable(axiom_reflection_tests tests/ReflectionTests.cpp)
 target_link_libraries(axiom_reflection_tests PRIVATE axiom_engine_test GTest::gtest_main)
 
+add_executable(axiom_entity_tests tests/EntityTests.cpp)
+target_link_libraries(axiom_entity_tests PRIVATE axiom_engine_test GTest::gtest_main)
+
 add_executable(axiom_scripting_tests tests/ScriptingTests.cpp)
 add_executable(axiom_gameplay_tests tests/CollectGameTests.cpp)
 target_include_directories(axiom_gameplay_tests PRIVATE testbed/include thirdparty/glm)
@@ -122,6 +125,7 @@ gtest_discover_tests(axiom_renderer_tests)
 gtest_discover_tests(axiom_input_tests)
 gtest_discover_tests(axiom_reflection_tests)
 gtest_discover_tests(axiom_scripting_tests)
+gtest_discover_tests(axiom_entity_tests)
 gtest_discover_tests(axiom_gameplay_tests)
 gtest_discover_tests(axiom_plugin_tests)
 

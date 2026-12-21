@@ -7,6 +7,7 @@
 #include <any>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -50,7 +51,7 @@ namespace axiom {
          * @return The result of the operation.
          */
         std::string getName() const {
-            return m_entity.get_mut<TagComponent>().Tag;
+            return m_entity.get_mut<NameComponent>().Name;
         }
 
         /**
@@ -58,12 +59,22 @@ namespace axiom {
          * @param name The name used by this operation.
          */
         void setName(const std::string &name) {
-            m_entity.get_mut<TagComponent>().Tag = name;
+            m_entity.get_mut<NameComponent>().Name = name;
         }
 
         /**
          * @brief Destroys  and releases its resources.
          */
+        void addTag(std::string_view tag) { m_entity.add(m_scene->tagId(tag)); }
+        void removeTag(std::string_view tag) {
+            if (const auto id = m_scene->findTag(tag)) m_entity.remove(id);
+        }
+        bool hasTag(std::string_view tag) const {
+            const auto id = m_scene->findTag(tag);
+            return id && m_entity.has(id);
+        }
+        std::vector<std::string> getTags() const { return m_scene->tagsOf(*this); }
+
         void destroy() {
             if (m_scene) m_scene->destroyEntity(*this);
         }

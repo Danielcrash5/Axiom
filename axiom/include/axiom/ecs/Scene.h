@@ -8,6 +8,8 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -52,6 +54,12 @@ namespace axiom {
         // Marks the entity. SystemManager::destroyPending removes it.
         void destroyEntity(Entity entity);
         std::vector<Entity> takePendingDestroy();
+        // Id of a tag, created on first use. Usable in queries via with(id).
+        flecs::entity tagId(std::string_view tag);
+        // Invalid entity if the tag was never used. Creates nothing.
+        flecs::entity findTag(std::string_view tag) const;
+        // Sorted tag names of an entity.
+        std::vector<std::string> tagsOf(Entity entity) const;
 
         /**
          * @brief Returns the all entities.
@@ -103,6 +111,7 @@ namespace axiom {
         /** @brief Stores the name. */
         std::string m_name;
         std::vector<flecs::entity_t> m_pendingDestroy;
+        std::unordered_map<std::string, flecs::entity> m_tags;
 
         // Expire before the ECS world is destroyed.
         std::shared_ptr<void> m_lifetime = std::make_shared<char>();

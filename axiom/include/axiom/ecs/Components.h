@@ -35,20 +35,12 @@ namespace axiom {
         explicit IDComponent(UUID id) : ID(id) {}
     };
 
-    /** @brief Stores the data for the tag component component. */
-    struct TagComponent {
-        /** @brief Stores the tag. */
-        std::string Tag = "Entity";
+    /** @brief Display name of an entity. Names need not be unique. */
+    struct NameComponent {
+        std::string Name = "Entity";
 
-        /**
-         * @brief Creates an instance of tag component.
-         */
-        TagComponent() = default;
-        /**
-         * @brief Creates an instance of tag component.
-         * @param tag The tag used by this operation.
-         */
-        explicit TagComponent(std::string tag) : Tag(std::move(tag)) {}
+        NameComponent() = default;
+        explicit NameComponent(std::string name) : Name(std::move(name)) {}
     };
 
     /** @brief Stores the data for the transform component component. */
