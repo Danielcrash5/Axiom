@@ -148,8 +148,10 @@ namespace axiom {
 
                 // Sekundaere ImGui-Fenster (ausgedockt) erst NACH dem
                 // Praesentieren des Hauptfensters - siehe RenderAdditionalViewports().
-                if (m_ImGuiLayer)
+                if (m_ImGuiLayer) {
+                    AXIOM_PROFILE_SCOPE("AdditionalViewports");
                     m_ImGuiLayer->renderAdditionalViewports();
+                }
             }
 
             axiom::profiling::Profiler::endFrame();

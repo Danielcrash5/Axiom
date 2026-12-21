@@ -232,12 +232,21 @@ private:
             if (instance.native) instance.native->onDestroy();
             else if (instance.destroy) (void)instance.destroy->call();
         } catch (const std::exception& error) {
-            m_errors.push_back(error.what());
+            report(instance, error.what());
         }
     }
 
+    // Prefixes the script file and entity, which some errors do not name.
+    void report(Instance& instance, const char* error) {
+        const auto& file = instance.definition->file;
+        std::string source = file.empty() ? "native script" : file;
+        if (static_cast<flecs::entity>(instance.entity).is_alive())
+            source += " [" + instance.entity.getName() + "]";
+        m_errors.push_back(source + ": " + error);
+    }
+
     void fail(Instance& instance, const char* error) {
-        m_errors.emplace_back(error);
+        report(instance, error);
         instance.failed = true;
         stopInstance(instance);
     }

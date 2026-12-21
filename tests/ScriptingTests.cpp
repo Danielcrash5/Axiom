@@ -342,6 +342,7 @@ TEST(Scripting, TestbedDemoBehavesAsDescribed) {
     ASSERT_EQ(errors.size(), 2u);
     EXPECT_NE(errors[0].find("intentional demo error"), std::string::npos) << errors[0];
     EXPECT_NE(errors[1].find("time limit"), std::string::npos) << errors[1];
+    EXPECT_NE(errors[1].find("demo_timeout.luau [Timeout]"), std::string::npos) << errors[1];
     int entities = 0;
     for (const auto& entity : scene.getAllEntities()) {
         ++entities;
