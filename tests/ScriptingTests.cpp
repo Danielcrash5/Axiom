@@ -1,4 +1,5 @@
 #include <axiom/ecs/SystemManager.h>
+#include <ScriptDemo.h>
 #include <axiom/scripting/ScriptContext.h>
 #include <axiom/scripting/ScriptSystem.h>
 #include <lunaris/function.h>
@@ -317,4 +318,36 @@ TEST(Scripting, StoppingASceneWithPendingEntitiesDestroysScriptsOnce) {
     systems.stopScene(scene);
     systems.destroyPending(scene);
     EXPECT_EQ(DestroyingScript::destroys, 1);
+}
+
+TEST(Scripting, TestbedDemoBehavesAsDescribed) {
+    struct MountCleanup {
+        ~MountCleanup() { axiom::VFS::unmount("game"); }
+    } cleanup;
+    const auto assets = std::filesystem::path(AXIOM_TEST_SCRIPT_PATH).parent_path().parent_path();
+    ASSERT_TRUE(axiom::VFS::mount("game", assets.string()));
+    axiom::Scene scene;
+    testbed::buildScriptDemo(scene);
+    axiom::SystemManager systems;
+    auto scripts = systems.addSystem<axiom::ScriptSystem>();
+    std::vector<std::string> errors;
+    for (int frame = 0; frame < 70; ++frame) { // 7 simulated seconds
+        systems.preUpdate(scene, 0.1);
+        systems.update(scene, 0.1);
+        systems.fixedUpdate(scene, 0.1);
+        systems.postUpdate(scene, 0.1);
+        systems.destroyPending(scene);
+        for (auto& error : scripts->takeErrors()) errors.push_back(error);
+    }
+    ASSERT_EQ(errors.size(), 2u);
+    EXPECT_NE(errors[0].find("intentional demo error"), std::string::npos) << errors[0];
+    EXPECT_NE(errors[1].find("time limit"), std::string::npos) << errors[1];
+    int entities = 0;
+    for (const auto& entity : scene.getAllEntities()) {
+        ++entities;
+        EXPECT_NE(entity->getName(), "Doomed");
+        if (entity->getName() == "Phases")
+            EXPECT_FLOAT_EQ(entity->getComponent<axiom::QuadRendererComponent>().Color.g, 0.9f);
+    }
+    EXPECT_EQ(entities, 23);
 }

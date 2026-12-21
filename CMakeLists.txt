@@ -114,6 +114,7 @@ target_compile_definitions(axiom_plugin_tests PRIVATE
     COUNTER_V6="$<TARGET_FILE:axiom_counter_v6>")
 add_dependencies(axiom_plugin_tests axiom_counter_v1 axiom_counter_v2 axiom_counter_v3 axiom_counter_v4
     axiom_counter_v5 axiom_counter_v6)
+target_include_directories(axiom_scripting_tests PRIVATE testbed/include)
 target_link_libraries(axiom_scripting_tests PRIVATE axiom_engine_test axiom_scripting GTest::gtest_main)
 target_compile_definitions(axiom_scripting_tests PRIVATE
     AXIOM_TEST_SCRIPT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/testbed/assets/scripts/reflection_demo.luau")

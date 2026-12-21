@@ -29,6 +29,9 @@ so assign the modified vector back to the component.
 `SetScriptContext` is meant for unsandboxed tool states. `ScriptSystem` sets up
 `script` itself, see below.
 
+`script.entity` also offers `getName()`, `setName()`, `addTag()`, `removeTag()`,
+`hasTag()` and the deferred `destroy()`.
+
 ## Script components
 
 Link `axiom_scripting` and register `axiom::ScriptSystem` with the application
@@ -88,3 +91,7 @@ affected instance until its definition is replaced. Read them with
 The testbed attaches `reflection_demo.luau` to a green quad. Restart the
 testbed after editing the file, because nothing calls `reloadScripts()` yet. The binder currently supports reflected data
 fields. Binding reflected methods and file watching remain future work.
+
+The default testbed scene also runs the `demo_*.luau` scripts: a wave of 20
+instances, an indicator that turns green after all four phases, a quad that
+destroys itself, one intentional error and one intentional timeout.

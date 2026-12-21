@@ -25,10 +25,16 @@ public:
         if (!entity.belongsTo(&scene)) throw std::invalid_argument("Entity belongs to another scene");
     }
 
+    std::string GetName() const { return Checked().getName(); }
+    void SetName(std::string name) const { Checked().setName(name); }
+    void AddTag(std::string tag) const { Checked().addTag(tag); }
+    void RemoveTag(std::string tag) const { Checked().removeTag(tag); }
+    bool HasTag(std::string tag) const { return Checked().hasTag(tag); }
+    // Deferred: the entity is removed at the end of the frame.
+    void Destroy() const { Checked().destroy(); }
+
     Component GetComponent(lunaris::Object type) const {
-        if (m_lifetime.expired() || !static_cast<flecs::entity>(m_entity).is_alive()) {
-            throw std::runtime_error("The script entity no longer exists");
-        }
+        (void)Checked();
         std::optional<Component> result;
         [&]<typename... T, std::size_t... I>(std::tuple<T...>*, std::index_sequence<I...>) {
             ([&] {
@@ -44,6 +50,13 @@ public:
     }
 
 private:
+    Entity Checked() const {
+        if (m_lifetime.expired() || !static_cast<flecs::entity>(m_entity).is_alive()) {
+            throw std::runtime_error("The script entity no longer exists");
+        }
+        return m_entity;
+    }
+
     Scene* m_scene;
     Entity m_entity;
     std::weak_ptr<void> m_lifetime;
@@ -63,9 +76,19 @@ private:
 // Call once per state, after RegisterEngineBindings.
 inline std::shared_ptr<const ComponentTypeTokens> RegisterScriptTypes(
         lunaris::State& state, lunaris::TypeDeclarations& declarations) {
-    state.registerUserType<ScriptEntity>("Entity").method("getComponent", &ScriptEntity::GetComponent);
+    auto entity = state.registerUserType<ScriptEntity>("Entity");
     declarations.userType<ScriptEntity>("Entity");
-    declarations.method<ScriptEntity, decltype(&ScriptEntity::GetComponent)>("getComponent");
+    const auto method = [&](const char* name, auto pointer) {
+        entity.method(name, pointer);
+        declarations.method<ScriptEntity, decltype(pointer)>(name);
+    };
+    method("getComponent", &ScriptEntity::GetComponent);
+    method("getName", &ScriptEntity::GetName);
+    method("setName", &ScriptEntity::SetName);
+    method("addTag", &ScriptEntity::AddTag);
+    method("removeTag", &ScriptEntity::RemoveTag);
+    method("hasTag", &ScriptEntity::HasTag);
+    method("destroy", &ScriptEntity::Destroy);
     state.registerUserType<ScriptContext>("ScriptContext").property("entity", &ScriptContext::GetEntity);
     declarations.userType<ScriptContext>("ScriptContext");
     declarations.property<ScriptContext, ScriptEntity>("entity", false);

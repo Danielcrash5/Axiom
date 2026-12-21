@@ -15,6 +15,7 @@
 #include <cmath>
 #include <axiom/renderer/passes/QuadRenderPass.h>
 #include <axiom/scripting/ScriptSystem.h>
+#include "ScriptDemo.h"
 #include <optional>
 #include <string>
 
@@ -93,6 +94,7 @@ class Testbed : public axiom::Application {
         } else {
             buildControllerScene(scene);
             setupScriptDemo(scene);
+            testbed::buildScriptDemo(scene);
         }
 
         std::shared_ptr<testbed::InspectorPanel> inspectorPanel =
