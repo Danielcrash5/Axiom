@@ -1,0 +1,332 @@
+{
+  "columns": [
+    {
+      "cards": [
+        {
+          "description": "Bereich: Szenen\nUmfang: Vorhandene IDs prüfen; UUID beim Erstellen und Laden erhalten; Lookup und Referenzen testen.\nFertig, wenn: Zwei gespeicherte Entitäten behalten nach dem Laden ihre IDs und Referenzen.\nAbhängigkeiten: 01",
+          "id": "axiom-card-02",
+          "name": "02 · Szenen-UUIDs und Lookup vervollständigen",
+          "tags": [
+            {
+              "text": "Szenen"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Szenen\nUmfang: Komponenten und Asset-Referenzen serialisieren; Dateiversion und Fehlermeldungen prüfen.\nFertig, wenn: Eine Szene mit Kamera und mehreren Renderkomponenten besteht den Rundlauf.\nAbhängigkeiten: 02",
+          "id": "axiom-card-03",
+          "name": "03 · Szenen speichern und laden",
+          "tags": [
+            {
+              "text": "Szenen"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Szenen\nUmfang: Vorlagen instanziieren; lokale Änderungen erfassen; Reload ergänzen.\nFertig, wenn: Zwei Instanzen laden neu, ein Override bleibt erhalten.\nAbhängigkeiten: 03",
+          "id": "axiom-card-04",
+          "name": "04 · Prefab-Instanzen und Overrides",
+          "tags": [
+            {
+              "text": "Szenen"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Editor\nUmfang: Entitäten erstellen und löschen; Komponenten bearbeiten; Reflection-Attribute nutzen.\nFertig, wenn: Auswahl und Änderungen funktionieren in einer gespeicherten Szene.\nAbhängigkeiten: 03",
+          "id": "axiom-card-05",
+          "name": "05 · Hierarchy und Inspector vervollständigen",
+          "tags": [
+            {
+              "text": "Editor"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Editor\nUmfang: VFS und Metadaten anzeigen; Navigation für Szenen, Skripte und Texturen ergänzen.\nFertig, wenn: Assets lassen sich im Editor auswählen und öffnen.\nAbhängigkeiten: 03",
+          "id": "axiom-card-06",
+          "name": "06 · Asset-Browser anbinden",
+          "tags": [
+            {
+              "text": "Editor"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Editor\nUmfang: Bearbeitungs- und Laufzeitszene trennen; Skripte beim Stop beenden.\nFertig, wenn: Nach Stop bleibt die Bearbeitungsszene unverändert.\nAbhängigkeiten: 03",
+          "id": "axiom-card-07",
+          "name": "07 · Play und Stop trennen",
+          "tags": [
+            {
+              "text": "Editor"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Editor\nUmfang: Befehle für Transform, Komponenten und Entitäten erfassen; Rücknahme testen.\nFertig, wenn: Eine Änderung kann rückgängig gemacht und wiederholt werden.\nAbhängigkeiten: 05",
+          "id": "axiom-card-08",
+          "name": "08 · Undo und Redo einführen",
+          "tags": [
+            {
+              "text": "Editor"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Editor\nUmfang: Translation, Rotation und Skalierung im Viewport bearbeiten; Undo anbinden.\nFertig, wenn: Gizmo-Änderungen erscheinen im Inspector und lassen sich zurücknehmen.\nAbhängigkeiten: 08",
+          "id": "axiom-card-09",
+          "name": "09 · Transform-Gizmos ergänzen",
+          "tags": [
+            {
+              "text": "Editor"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Renderer\nUmfang: Texturzuordnung, Materialpfad, Batching und Zeichenreihenfolge prüfen und ergänzen.\nFertig, wenn: Überlappende Sprites werden korrekt dargestellt.\nAbhängigkeiten: 01",
+          "id": "axiom-card-10",
+          "name": "10 · Sprite-Rendering vervollständigen",
+          "tags": [
+            {
+              "text": "Renderer"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Physik\nUmfang: Physikwelt und festen Zeitschritt einführen; statische, dynamische und kinematische Körper abbilden.\nFertig, wenn: Ein dynamischer Körper fällt auf einen statischen Boden.\nAbhängigkeiten: 03",
+          "id": "axiom-card-11",
+          "name": "11 · Box2D-Szenenlebenszyklus",
+          "tags": [
+            {
+              "text": "Physik"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Physik\nUmfang: Collider, Transform-Synchronisierung und Kollisionsereignisse ergänzen; Entfernen testen.\nFertig, wenn: Kollisionen funktionieren bei unterschiedlichen Bildraten.\nAbhängigkeiten: 11",
+          "id": "axiom-card-12",
+          "name": "12 · Collider und ECS synchronisieren",
+          "tags": [
+            {
+              "text": "Physik"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Gameplay\nUmfang: Input-Aktionen für Bewegung und Sprung nutzen; Plattformen, Ziel und Neustart ergänzen.\nFertig, wenn: Eine gespeicherte Szene ist spielbar und kann neu gestartet werden.\nAbhängigkeiten: 10, 12",
+          "id": "axiom-card-13",
+          "name": "13 · Sammelmodus mit Plattformen",
+          "tags": [
+            {
+              "text": "Gameplay"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Scripting\nUmfang: Luau und C++ aus dem vorgesehenen Ladepfad starten; Update, Stop und Szenenwechsel testen.\nFertig, wenn: Ein Skript bearbeitet eine ECS-Komponente und endet beim Szenenwechsel.\nAbhängigkeiten: 03",
+          "id": "axiom-card-14",
+          "name": "14 · Skriptlebenszyklus testen",
+          "tags": [
+            {
+              "text": "Scripting"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Plugins\nUmfang: Vorhandenen Reload prüfen; Umgang mit geänderten Komponentenfeldern festlegen und testen.\nFertig, wenn: Ein Beispielmodul lädt mit erhaltenen kompatiblen Daten neu.\nAbhängigkeiten: 14",
+          "id": "axiom-card-15",
+          "name": "15 · Plugin-Schemata migrieren",
+          "tags": [
+            {
+              "text": "Plugins"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Plugins\nUmfang: Registrierte Typen in Reflection-Bindings und Typdeklarationen übernehmen.\nFertig, wenn: Ein Luau-Skript liest und ändert eine Plugin-Komponente.\nAbhängigkeiten: 15",
+          "id": "axiom-card-16",
+          "name": "16 · Plugin-Typen für Luau bereitstellen",
+          "tags": [
+            {
+              "text": "Plugins"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Audio\nUmfang: miniaudio anbinden; Soundquellen mit Start, Stop und Lautstärke anbieten.\nFertig, wenn: Ein Sammelereignis spielt einen geladenen Ton ab.\nAbhängigkeiten: 03",
+          "id": "axiom-card-17",
+          "name": "17 · Audioausgabe integrieren",
+          "tags": [
+            {
+              "text": "Audio"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: UI\nUmfang: Text, Bild, Schaltfläche und Eingabe implementieren; Layout für HUD prüfen.\nFertig, wenn: Sammelstand und Neustart sind im Spiel bedienbar.\nAbhängigkeiten: 13",
+          "id": "axiom-card-18",
+          "name": "18 · Laufzeit-UI für HUD und Menü",
+          "tags": [
+            {
+              "text": "UI"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Build\nUmfang: Laufzeit ohne Testbed starten; Startszene, Input und Systeme initialisieren.\nFertig, wenn: Das Spiel startet aus einem separaten Verzeichnis.\nAbhängigkeiten: 07, 13, 14",
+          "id": "axiom-card-19",
+          "name": "19 · Eigenständige Spielanwendung",
+          "tags": [
+            {
+              "text": "Build"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Build\nUmfang: Abhängigkeiten von Szenen, Shadern, Skripten, Texturen und Audio sammeln; VFS anbinden.\nFertig, wenn: Release-Paket läuft ohne Projektdateien.\nAbhängigkeiten: 19, 17, 18",
+          "id": "axiom-card-20",
+          "name": "20 · Assets paketieren",
+          "tags": [
+            {
+              "text": "Build"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Gameplay\nUmfang: Startmenü, Level, Ziel und Neustart verbinden; Release-Paket durchspielen.\nFertig, wenn: Ein vollständiger Durchlauf funktioniert außerhalb des Editors.\nAbhängigkeiten: 20",
+          "id": "axiom-card-21",
+          "name": "21 · Erstes Spiel fertigstellen",
+          "tags": [
+            {
+              "text": "Gameplay"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Renderer\nUmfang: Mesh-Assets, Tiefentest, Kamera und Beleuchtung an einer Testszene entwickeln.\nFertig, wenn: Eine kleine 3D-Szene wird mit Materialien dargestellt.\nAbhängigkeiten: 01",
+          "id": "axiom-card-22",
+          "name": "22 · 3D-Rendering ausbauen",
+          "tags": [
+            {
+              "text": "Renderer"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Physik\nUmfang: Jolt anbinden und ECS-Körper sowie Collider für eine Testszene entwerfen.\nFertig, wenn: Ein 3D-Körper kollidiert mit dem Boden.\nAbhängigkeiten: 22",
+          "id": "axiom-card-23",
+          "name": "23 · 3D-Physik bewerten",
+          "tags": [
+            {
+              "text": "Physik"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Netzwerk\nUmfang: Server- und Client-Zuständigkeiten sowie Replikation definieren.\nFertig, wenn: Ein kleiner lokaler Koop-Prototyp synchronisiert Entitäten.\nAbhängigkeiten: 02",
+          "id": "axiom-card-24",
+          "name": "24 · Koop-Netzwerk planen",
+          "tags": [
+            {
+              "text": "Netzwerk"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Plattformen\nUmfang: Linux als nächsten Build-Kandidaten untersuchen; Abhängigkeiten und Aufwand erfassen.\nFertig, wenn: Ein dokumentierter Build-Plan liegt vor.",
+          "id": "axiom-card-25",
+          "name": "25 · Weitere Plattformen bewerten",
+          "tags": [
+            {
+              "text": "Plattformen"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Performance\nUmfang: CPU- und GPU-Zeiten in repräsentativen Szenen erfassen; WorkerPool beim Asset-Laden prüfen.\nFertig, wenn: Messwerte begründen die nächsten Optimierungen.",
+          "id": "axiom-card-26",
+          "name": "26 · Leistung messen",
+          "tags": [
+            {
+              "text": "Performance"
+            }
+          ],
+          "tasks": []
+        },
+        {
+          "description": "Bereich: Scripting\nUmfang: Einen Editor-Anwendungsfall definieren; getrennten Luau-State prüfen.\nFertig, wenn: Ein konkreter Editor-Befehl läuft im Tool-State.",
+          "id": "axiom-card-27",
+          "name": "27 · Tool-Scripting",
+          "tags": [
+            {
+              "text": "Scripting"
+            }
+          ],
+          "tasks": []
+        }
+      ],
+      "id": "axiom-column-0",
+      "title": "Backlog"
+    },
+    {
+      "cards": [],
+      "id": "axiom-column-1",
+      "title": "Bereit"
+    },
+    {
+      "cards": [],
+      "id": "axiom-column-2",
+      "title": "In Arbeit"
+    },
+    {
+      "cards": [],
+      "id": "axiom-column-3",
+      "title": "Prüfung"
+    },
+    {
+      "cards": [
+        {
+          "description": "Bereich: Grundlagen\nUmfang: Debug und Release bauen; CTest ausführen; mehrere Entitäten und Kameras sowie Resize und Minimieren prüfen.\nFertig, wenn: Prüfschritte und Ergebnisse dokumentiert.",
+          "id": "axiom-card-01",
+          "name": "01 · Grundtests und Grafikprüfung erfassen",
+          "tags": [
+            {
+              "text": "Grundlagen"
+            }
+          ],
+          "tasks": []
+        }
+      ],
+      "id": "axiom-column-4",
+      "title": "Erledigt"
+    }
+  ],
+  "globalTags": [],
+  "id": "axiom-engine-board",
+  "lastEdited": "2026-12-21T13:22:58.133Z",
+  "title": "Axiom Engine"
+}
