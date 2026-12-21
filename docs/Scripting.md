@@ -32,6 +32,15 @@ so assign the modified vector back to the component.
 `script.entity` also offers `getName()`, `setName()`, `addTag()`, `removeTag()`,
 `hasTag()` and the deferred `destroy()`.
 
+## Input
+
+`RegisterInputBindings(scripts, inputSystem)` adds the read-only table `Input`
+with actions, axes, keyboard, mouse, gamepad, joystick and custom devices. See
+`InputBindings.h` for the list. Use actions for gameplay so rebinding works.
+In `onFixedUpdate`, `wasActionPressed` and `wasActionReleased` report each edge
+exactly once. The raw `was...` functions raise an error there. Touch is not
+bound yet, and `Input` has no Luau type declarations.
+
 ## Script components
 
 Link `axiom_scripting` and register `axiom::ScriptSystem` with the application

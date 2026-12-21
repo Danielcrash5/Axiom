@@ -181,10 +181,10 @@ namespace axiom {
                 continue;
             state.down = down;
             if (down) {
-                state.pressed = true;
+                state.pressed = state.pressedForFixed = true;
                 send(ActionPressedEvent{name});
             } else {
-                state.released = true;
+                state.released = state.releasedForFixed = true;
                 send(ActionReleasedEvent{name});
             }
         }
@@ -231,7 +231,7 @@ namespace axiom {
             for (auto &[name, state] : m_actions) {
                 if (state.down) {
                     state.down = false;
-                    state.released = true;
+                    state.released = state.releasedForFixed = true;
                     send(ActionReleasedEvent{name});
                 }
             }
@@ -299,12 +299,14 @@ namespace axiom {
 
     bool InputSystem::wasActionPressed(const std::string &action) const {
         const auto it = m_actions.find(action);
-        return it != m_actions.end() && it->second.pressed;
+        return it != m_actions.end() &&
+               (m_inFixedStep ? it->second.pressedForFixed : it->second.pressed);
     }
 
     bool InputSystem::wasActionReleased(const std::string &action) const {
         const auto it = m_actions.find(action);
-        return it != m_actions.end() && it->second.released;
+        return it != m_actions.end() &&
+               (m_inFixedStep ? it->second.releasedForFixed : it->second.released);
     }
 
     float InputSystem::getAxis(const std::string &axis) const {

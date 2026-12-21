@@ -284,7 +284,9 @@ namespace axiom {
 
         while (Time::getTime() - mLastFixedUpdate >= mFixedUpdateInterval &&
                steps < maxSteps) {
+            m_inputSystem.beginFixedStep();
             fixedUpdate(mFixedUpdateInterval);
+            m_inputSystem.endFixedStep();
             mLastFixedUpdate += mFixedUpdateInterval;
             steps++;
         }

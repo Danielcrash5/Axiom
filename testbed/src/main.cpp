@@ -14,6 +14,7 @@
 #include <array>
 #include <cmath>
 #include <axiom/renderer/passes/QuadRenderPass.h>
+#include <axiom/scripting/InputBindings.h>
 #include <axiom/scripting/ScriptSystem.h>
 #include "ScriptDemo.h"
 #include <optional>
@@ -86,6 +87,7 @@ class Testbed : public axiom::Application {
         m_render2DSystem = registerSystem<axiom::Render2DSystem>(
             renderer, getMainViewId(), getWidth(), getHeigth());
         m_scriptSystem = registerSystem<axiom::ScriptSystem>();
+        axiom::scripting::RegisterInputBindings(*m_scriptSystem, getInputSystem());
         auto& scene = createScene();
         const auto& args = getCommandLineArgs();
         m_collectMode = std::find(args.begin(), args.end(), "--collect-demo") != args.end();

@@ -60,6 +60,16 @@ public:
                 for (auto& [id, instance] : instances.scripts) stopInstance(*instance);
     }
 
+    // For registering additional bindings before the first script loads.
+    lunaris::State& state() { return m_state; }
+
+    // Every script file sees "name" as a read-only table with these fields
+    // (Luau table constructor syntax).
+    void addLibrary(const std::string& name, const std::string& fields) {
+        if (!m_modules.empty()) throw std::logic_error("Add libraries before the first script loads");
+        m_libraries += "local " + name + " = table.freeze({" + fields + "}) ";
+    }
+
     // Instances are created and removed here only, once per frame.
     void preUpdate(Scene& scene, double dt) override {
         sync(scene);
@@ -177,7 +187,8 @@ private:
                 // The file body becomes a function, so it is compiled once but
                 // runs once per instance with its own "script". No newline before the source keeps
                 // line numbers intact.
-                auto result = m_state.script("return function() local script = __axiom_script_context() " + source + "\nend", file);
+                auto result = m_state.script(
+                    m_libraries + "return function() local script = __axiom_script_context() " + source + "\nend", file);
                 if (result.size() != 1 || result.type(0) != lunaris::Type::function)
                     throw std::runtime_error("Invalid script: " + file);
                 module.factory.emplace(result.get<lunaris::Function>(0));
@@ -239,10 +250,13 @@ private:
     // Prefixes the script file and entity, which some errors do not name.
     void report(Instance& instance, const char* error) {
         const auto& file = instance.definition->file;
-        std::string source = file.empty() ? "native script" : file;
+        std::string entity;
         if (static_cast<flecs::entity>(instance.entity).is_alive())
-            source += " [" + instance.entity.getName() + "]";
-        m_errors.push_back(source + ": " + error);
+            entity = "[" + instance.entity.getName() + "] ";
+        const std::string message = error;
+        // Luau errors already start with "file:line".
+        if (!file.empty() && message.starts_with(file + ":")) m_errors.push_back(entity + message);
+        else m_errors.push_back(entity + (file.empty() ? "native script" : file) + ": " + message);
     }
 
     void fail(Instance& instance, const char* error) {
@@ -257,6 +271,7 @@ private:
     std::shared_ptr<const scripting::ComponentTypeTokens> m_types;
     std::optional<std::pair<Scene*, Entity>> m_creating;
     std::unordered_map<std::string, Module> m_modules;
+    std::string m_libraries;
     std::unordered_map<Scene*, SceneInstances> m_scenes;
     std::vector<std::string> m_errors;
 };

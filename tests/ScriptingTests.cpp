@@ -1,5 +1,6 @@
 #include <axiom/ecs/SystemManager.h>
 #include <ScriptDemo.h>
+#include <axiom/scripting/InputBindings.h>
 #include <axiom/scripting/ScriptContext.h>
 #include <axiom/scripting/ScriptSystem.h>
 #include <lunaris/function.h>
@@ -330,6 +331,8 @@ TEST(Scripting, TestbedDemoBehavesAsDescribed) {
     testbed::buildScriptDemo(scene);
     axiom::SystemManager systems;
     auto scripts = systems.addSystem<axiom::ScriptSystem>();
+    axiom::InputSystem input;
+    axiom::scripting::RegisterInputBindings(*scripts, input);
     std::vector<std::string> errors;
     for (int frame = 0; frame < 70; ++frame) { // 7 simulated seconds
         systems.preUpdate(scene, 0.1);
@@ -342,7 +345,7 @@ TEST(Scripting, TestbedDemoBehavesAsDescribed) {
     ASSERT_EQ(errors.size(), 2u);
     EXPECT_NE(errors[0].find("intentional demo error"), std::string::npos) << errors[0];
     EXPECT_NE(errors[1].find("time limit"), std::string::npos) << errors[1];
-    EXPECT_NE(errors[1].find("demo_timeout.luau [Timeout]"), std::string::npos) << errors[1];
+    EXPECT_NE(errors[1].find("[Timeout] game://scripts/demo_timeout.luau"), std::string::npos) << errors[1];
     int entities = 0;
     for (const auto& entity : scene.getAllEntities()) {
         ++entities;
@@ -350,5 +353,73 @@ TEST(Scripting, TestbedDemoBehavesAsDescribed) {
         if (entity->getName() == "Phases")
             EXPECT_FLOAT_EQ(entity->getComponent<axiom::QuadRendererComponent>().Color.g, 0.9f);
     }
-    EXPECT_EQ(entities, 23);
+    EXPECT_EQ(entities, 24);
+}
+
+namespace {
+// An InputSystem with the action "Jump" bound to one key.
+struct JumpInput {
+    axiom::InputSystem system;
+    axiom::InputControl key{axiom::InputSource::keyboard, axiom::key::space};
+    JumpInput() {
+        auto context = std::make_shared<axiom::InputContext>("test");
+        context->getActionMap().bindButton("Jump", key);
+        system.registerContext(context);
+        system.pushContext("test");
+        system.update();
+    }
+    void set(float value) {
+        system.submit(key, value);
+        system.update();
+    }
+};
+}
+
+TEST(Scripting, FixedStepsSeeEveryPressExactlyOnce) {
+    JumpInput input;
+    input.set(1.0f);
+    input.set(0.0f); // released again before any fixed step ran
+    EXPECT_FALSE(input.system.wasActionPressed("Jump"));
+    input.system.beginFixedStep();
+    EXPECT_TRUE(input.system.wasActionPressed("Jump"));
+    EXPECT_TRUE(input.system.wasActionReleased("Jump"));
+    input.system.endFixedStep();
+    input.system.beginFixedStep();
+    EXPECT_FALSE(input.system.wasActionPressed("Jump"));
+    input.system.endFixedStep();
+}
+
+TEST(Scripting, LuauCanReadInput) {
+    TempScripts scripts;
+    axiom::Scene scene;
+    auto reader = scripts.spawn(scene, "input.luau", R"(
+        local transform = script.entity:getComponent(TransformComponent)
+        return { onUpdate = function()
+            local axis = Input.getAxis2D("missing")
+            local pressed = Input.wasActionPressed("Jump") and Input.isActionPressed("Jump")
+            local idle = Input.isKeyPressed("Space") or Input.isGamepadPressed("a", 0) or Input.isJoystickConnected(0)
+            transform.Translation = Vec3.new(if pressed and not idle then 1 else 0, axis.x, 0)
+        end }
+    )");
+    scripts.spawn(scene, "typo.luau", "return { onUpdate = function() Input.isKeyPressed('Spcae') end }");
+    scripts.spawn(scene, "raw.luau", "return { onFixedUpdate = function() Input.wasKeyPressed('Space') end }");
+    scripts.spawn(scene, "frozen.luau", "Input.isKeyPressed = nil return {}");
+
+    JumpInput input;
+    axiom::ScriptSystem system;
+    axiom::scripting::RegisterInputBindings(system, input.system);
+    system.preUpdate(scene, 0.1);
+    input.set(1.0f);
+    system.update(scene, 0.1);
+    input.system.beginFixedStep();
+    system.fixedUpdate(scene, 0.1);
+    input.system.endFixedStep();
+
+    EXPECT_FLOAT_EQ(x(reader), 1.0f);
+    const auto errors = system.takeErrors();
+    ASSERT_EQ(errors.size(), 3u);
+    const std::string all = errors[0] + errors[1] + errors[2];
+    EXPECT_NE(all.find("Unknown key: Spcae"), std::string::npos) << all;
+    EXPECT_NE(all.find("use an action"), std::string::npos) << all;
+    EXPECT_NE(all.find("readonly"), std::string::npos) << all;
 }

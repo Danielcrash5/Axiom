@@ -38,6 +38,15 @@ namespace axiom {
         /** @brief Apply queued input and freeze the state for this frame. Call
          * once per frame. */
         void update();
+        // Between these calls wasActionPressed/Released report every edge
+        // since the previous fixed step, so none is lost or counted twice.
+        void beginFixedStep() { m_inFixedStep = true; }
+        void endFixedStep() {
+            m_inFixedStep = false;
+            for (auto &[name, state] : m_actions)
+                state.pressedForFixed = state.releasedForFixed = false;
+        }
+        [[nodiscard]] bool inFixedStep() const { return m_inFixedStep; }
         /** @brief Test whether an action is currently active. */
         [[nodiscard]] bool isActionPressed(const std::string &action) const;
         /** @brief Test whether an action became active during this frame. */
@@ -108,6 +117,8 @@ namespace axiom {
             bool down = false;
             bool pressed = false;
             bool released = false;
+            bool pressedForFixed = false;
+            bool releasedForFixed = false;
         };
 
         [[nodiscard]] bool isCaptured(InputSource source) const;
@@ -128,6 +139,7 @@ namespace axiom {
         std::vector<std::shared_ptr<InputContext>> m_stack;
         std::map<std::string, ActionState> m_actions;
         bool m_contextChanged = false;
+        bool m_inFixedStep = false;
     };
 
 } // namespace axiom

@@ -20,6 +20,7 @@ inline void buildScriptDemo(axiom::Scene& scene) {
     };
     for (int i = 0; i < 20; ++i)
         spawn("Wave", "wave", {-76.0f + i * 8.0f, -55.0f, 0.3f}, 5.0f, {0.2f, 0.6f, 1.0f, 1.0f});
+    spawn("Input", "input", {0.0f, 65.0f, 0.4f}, 8.0f, {1.0f, 1.0f, 1.0f, 1.0f});
     spawn("Phases", "phases", {-60.0f, -72.0f, 0.3f}, 8.0f, {1.0f, 0.2f, 0.2f, 1.0f});
     spawn("Lifetime", "lifetime", {-30.0f, -72.0f, 0.3f}, 8.0f, {0.8f, 0.8f, 0.8f, 1.0f});
     spawn("Error", "error", {10.0f, -72.0f, 0.3f}, 8.0f, {1.0f, 0.5f, 0.1f, 1.0f});
